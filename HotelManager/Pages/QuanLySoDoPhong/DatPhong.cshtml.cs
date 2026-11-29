@@ -161,10 +161,11 @@ namespace HotelManager.Pages.QuanLySoDoPhong
 
         public async Task<IActionResult> OnPostAsync(string id)
         {
-            // Bắt buộc đăng nhập trước khi xác nhận đặt phòng
+            // Bắt buộc đăng nhập trước khi xác nhận đặt phòng (kèm ReturnUrl để quay lại đúng phòng)
             if (User.Identity == null || !User.Identity.IsAuthenticated)
             {
-                return RedirectToPage("/Auth/DangNhap");
+                string returnUrl = $"/QuanLySoDoPhong/DatPhong/{id}?ngayNhan={ThongTinDatPhong.NgayNhan?.ToString("yyyy-MM-dd")}&ngayTra={ThongTinDatPhong.NgayTra?.ToString("yyyy-MM-dd")}&soKhach={ThongTinDatPhong.SoLuongKhach ?? 1}";
+                return RedirectToPage("/Auth/DangNhap", new { ReturnUrl = returnUrl });
             }
 
             // Loại bỏ kiểm tra ModelState cho các trường hệ thống tự sinh

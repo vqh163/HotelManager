@@ -1,31 +1,621 @@
+/* =========================================================================
+   GRAND HORIZON HOTEL - GLOBAL THEME, LEFT SIDEBAR & DARK MODE STYLES
+   ========================================================================= */
+:root {
+    --gh-sidebar-width: 268px;
+    --gh-topbar-height: 64px;
+    --gh-canvas-bg: #f4f6f9;
+    --gh-sidebar-bg: #ffffff;
+    --gh-sidebar-border: #e5e7eb;
+    --gh-sidebar-text: #374151;
+    --gh-sidebar-muted: #6b7280;
+    --gh-sidebar-hover: #f3f4f6;
+    --gh-sidebar-active-bg: #1f2937;
+    --gh-sidebar-active-text: #ffffff;
+    --gh-topbar-bg: rgba(255, 255, 255, 0.92);
+    --gh-topbar-border: #e5e7eb;
+}
+
+[data-bs-theme="dark"] {
+    --gh-canvas-bg: #0f172a;
+    --gh-sidebar-bg: #1e293b;
+    --gh-sidebar-border: #334155;
+    --gh-sidebar-text: #e2e8f0;
+    --gh-sidebar-muted: #94a3b8;
+    --gh-sidebar-hover: rgba(148, 163, 184, 0.12);
+    --gh-sidebar-active-bg: #2563eb;
+    --gh-sidebar-active-text: #ffffff;
+    --gh-topbar-bg: rgba(30, 41, 59, 0.94);
+    --gh-topbar-border: #334155;
+}
+
 html {
-  font-size: 14px;
+    font-size: 14px;
+    scroll-behavior: smooth;
+    min-height: 100%;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 15px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bs-body-bg);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.box-shadow {
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .05);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem var(--bs-body-bg), 0 0 0 0.25rem rgba(37, 99, 235, 0.35);
+}
+
+/* =========================================================================
+   STAFF DASHBOARD SHELL (LEFT SIDEBAR + COMPACT TOPBAR)
+   ========================================================================= */
+body.gh-has-sidebar {
+    background-color: var(--gh-canvas-bg);
+}
+
+.gh-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.gh-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--gh-sidebar-width);
+    background-color: var(--gh-sidebar-bg);
+    border-right: 1px solid var(--gh-sidebar-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 1045;
+    transition: transform 0.24s ease, width 0.24s ease;
+    box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
+}
+
+.gh-sidebar-header {
+    padding: 1rem 1.15rem 0.75rem;
+    border-bottom: 1px solid var(--gh-sidebar-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.gh-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    color: var(--gh-sidebar-text);
+    min-width: 0;
+}
+
+.gh-sidebar-brand img {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+}
+
+.gh-sidebar-brand-text {
+    font-weight: 800;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    color: var(--gh-sidebar-text);
+}
+
+.gh-sidebar-role-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    margin-top: 2px;
+}
+
+[data-bs-theme="dark"] .gh-sidebar-role-badge {
+    background: rgba(96, 165, 250, 0.18);
+    color: #93c5fd;
+}
+
+.gh-sidebar-search {
+    padding: 0.75rem 1rem 0.5rem;
+}
+
+.gh-sidebar-search .input-group-text {
+    background-color: var(--gh-sidebar-hover);
+    border-color: var(--gh-sidebar-border);
+    color: var(--gh-sidebar-muted);
+}
+
+.gh-sidebar-search .form-control {
+    background-color: var(--gh-sidebar-hover);
+    border-color: var(--gh-sidebar-border);
+    color: var(--gh-sidebar-text);
+    font-size: 0.85rem;
+}
+
+.gh-sidebar-search .form-control:focus {
+    background-color: var(--gh-sidebar-bg);
+}
+
+.gh-sidebar-nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0.35rem 0.75rem 1rem;
+    scrollbar-width: thin;
+}
+
+.gh-sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+}
+
+.gh-sidebar-nav::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.28);
+    border-radius: 999px;
+}
+
+.gh-nav-group {
+    margin-bottom: 0.5rem;
+}
+
+.gh-nav-group-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--gh-sidebar-muted);
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.55rem 0.65rem 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    border-radius: 0.5rem;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.gh-nav-group-toggle:hover {
+    color: var(--gh-sidebar-text);
+    background-color: var(--gh-sidebar-hover);
+}
+
+.gh-nav-group-chevron {
+    font-size: 0.72rem;
+    transition: transform 0.2s ease;
+}
+
+.gh-nav-group.is-collapsed .gh-nav-group-chevron {
+    transform: rotate(-90deg);
+}
+
+.gh-nav-group.is-collapsed .gh-nav-group-items {
+    display: none;
+}
+
+.gh-nav-group-items {
+    list-style: none;
+    padding: 0.15rem 0 0.2rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.gh-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.56rem 0.8rem;
+    border-radius: 0.6rem;
+    color: var(--gh-sidebar-text);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.gh-nav-link i {
+    font-size: 1rem;
+    width: 20px;
+    text-align: center;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+
+.gh-nav-link:hover {
+    background-color: var(--gh-sidebar-hover);
+    color: var(--gh-sidebar-text);
+}
+
+.gh-nav-link.active {
+    background-color: var(--gh-sidebar-active-bg);
+    color: var(--gh-sidebar-active-text) !important;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+
+.gh-nav-link.active i {
+    opacity: 1;
+    color: var(--gh-sidebar-active-text) !important;
+}
+
+.gh-sidebar-footer {
+    padding: 0.65rem 0.75rem;
+    border-top: 1px solid var(--gh-sidebar-border);
+}
+
+.gh-main-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: var(--gh-sidebar-width);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    transition: margin-left 0.24s ease;
+}
+
+.gh-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    height: var(--gh-topbar-height);
+    background-color: var(--gh-topbar-bg);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--gh-topbar-border);
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.gh-topbar-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 0.6rem;
+    border: 1px solid var(--gh-sidebar-border);
+    background-color: var(--gh-sidebar-bg);
+    color: var(--gh-sidebar-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gh-topbar-btn:hover {
+    background-color: var(--gh-sidebar-hover);
+}
+
+.gh-avatar-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.gh-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.25rem 0.65rem 0.25rem 0.3rem;
+    border-radius: 999px;
+    border: 1px solid var(--gh-sidebar-border);
+    background-color: var(--gh-sidebar-bg);
+    color: var(--gh-sidebar-text);
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.gh-user-pill:hover {
+    background-color: var(--gh-sidebar-hover);
+    color: var(--gh-sidebar-text);
+}
+
+.gh-main-content {
+    flex: 1 0 auto;
+    width: 100%;
+}
+
+.gh-footer {
+    border-top: 1px solid var(--gh-sidebar-border);
+    background-color: var(--gh-sidebar-bg);
+    color: var(--gh-sidebar-muted);
+    padding: 0.85rem 1.25rem;
+    font-size: 0.85rem;
+}
+
+/* Desktop Sidebar Collapsed State */
+@media (min-width: 992px) {
+    body.gh-sidebar-collapsed .gh-sidebar {
+        transform: translateX(-100%);
+    }
+
+    body.gh-sidebar-collapsed .gh-main-wrapper {
+        margin-left: 0;
+    }
+}
+
+/* Mobile / Tablet Offcanvas Drawer (< 992px) */
+.gh-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.48);
+    z-index: 1040;
+}
+
+@media (max-width: 991.98px) {
+    .gh-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .gh-main-wrapper {
+        margin-left: 0;
+    }
+
+    body.gh-sidebar-mobile-open .gh-sidebar {
+        transform: translateX(0);
+    }
+
+    body.gh-sidebar-mobile-open .gh-sidebar-backdrop {
+        display: block;
+    }
+}
+
+/* =========================================================================
+   DARK MODE ADAPTATION FOR LEGACY BOOTSTRAP UTILITY CLASSES ACROSS PAGES
+   ========================================================================= */
+[data-bs-theme="dark"] .bg-white {
+    background-color: #1e293b !important;
+    color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .bg-light {
+    background-color: #0f172a !important;
+    color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .card.bg-light,
+[data-bs-theme="dark"] .modal-body.bg-light,
+[data-bs-theme="dark"] .p-3.bg-light,
+[data-bs-theme="dark"] .rounded-3.bg-light {
+    background-color: #162032 !important;
+}
+
+[data-bs-theme="dark"] .text-dark {
+    color: #f1f5f9 !important;
+}
+
+[data-bs-theme="dark"] .navbar-light {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+[data-bs-theme="dark"] .navbar-light .nav-link {
+    color: #e2e8f0 !important;
+}
+
+[data-bs-theme="dark"] .table-light {
+    --bs-table-bg: #1e293b;
+    --bs-table-color: #e2e8f0;
+    --bs-table-border-color: #334155;
+    color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .card {
+    background-color: #1e293b;
+    border-color: #334155;
+}
+
+[data-bs-theme="dark"] .card-header.bg-white,
+[data-bs-theme="dark"] .card-footer.bg-white,
+[data-bs-theme="dark"] .modal-header.bg-white,
+[data-bs-theme="dark"] .modal-footer.bg-white {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+[data-bs-theme="dark"] .dropdown-menu {
+    background-color: #1e293b;
+    border: 1px solid #334155 !important;
+}
+
+[data-bs-theme="dark"] .dropdown-item {
+    color: #e2e8f0;
+}
+
+[data-bs-theme="dark"] .dropdown-item:hover {
+    background-color: rgba(148, 163, 184, 0.14);
+}
+
+[data-bs-theme="dark"] .badge.bg-light {
+    background-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+
+/* Giữ các nút cảnh báo nền vàng luôn có chữ tối rõ ràng */
+[data-bs-theme="dark"] .btn-warning.text-dark,
+[data-bs-theme="dark"] .badge.bg-warning.text-dark,
+[data-bs-theme="dark"] .card.bg-warning.text-dark,
+[data-bs-theme="dark"] .badge.bg-info.text-dark,
+[data-bs-theme="dark"] .btn-info.text-dark {
+    color: #111827 !important;
+}
+
+.gh-theme-choice {
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gh-theme-choice:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+/* Chuông Thông báo toàn hệ thống (Global Notification Dropdown) */
+.gh-notif-menu {
+    width: 390px;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+}
+
+.gh-notif-list {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.gh-notif-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.78rem 0.95rem;
+    border-bottom: 1px solid var(--gh-sidebar-border);
+    border-left: 3px solid transparent;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 0.22s ease, opacity 0.22s ease, border-color 0.22s ease, transform 0.18s ease;
+    cursor: pointer;
+}
+
+.gh-notif-item:last-child {
+    border-bottom: 0;
+}
+
+/* Hiệu ứng Thông báo CHƯA ĐỌC: nền nổi bật, viền trái xanh, chữ đậm & chấm xanh nhấp nháy */
+.gh-notif-item.is-unread {
+    background-color: rgba(37, 99, 235, 0.065);
+    border-left-color: #2563eb;
+}
+
+[data-bs-theme="dark"] .gh-notif-item.is-unread {
+    background-color: rgba(59, 130, 246, 0.14);
+    border-left-color: #3b82f6;
+}
+
+.gh-notif-item.is-unread .gh-notif-title {
+    font-weight: 700;
+}
+
+.gh-notif-item.is-unread:hover {
+    background-color: rgba(37, 99, 235, 0.11);
+}
+
+[data-bs-theme="dark"] .gh-notif-item.is-unread:hover {
+    background-color: rgba(59, 130, 246, 0.22);
+}
+
+/* Hiệu ứng Thông báo ĐÃ ĐỌC: nền dịu nhẹ, độ mờ mềm mại, tiêu đề thường */
+.gh-notif-item.is-read {
+    background-color: transparent;
+    border-left-color: transparent;
+    opacity: 0.66;
+}
+
+.gh-notif-item.is-read .gh-notif-title {
+    font-weight: 500;
+}
+
+.gh-notif-item.is-read:hover {
+    opacity: 0.95;
+    background-color: var(--gh-sidebar-hover);
+}
+
+.gh-notif-unread-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #2563eb;
+    display: inline-block;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.65);
+    animation: ghNotifPulse 1.8s infinite;
+}
+
+@keyframes ghNotifPulse {
+    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.65); }
+    70% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+
+/* Hiệu ứng rung nhẹ biểu tượng chuông khi có thông báo chưa đọc */
+.gh-bell-ring {
+    animation: ghBellShake 2.6s ease-in-out infinite;
+    transform-origin: top center;
+    display: inline-block;
+}
+
+@keyframes ghBellShake {
+    0%, 76%, 100% { transform: rotate(0deg); }
+    80% { transform: rotate(14deg); }
+    84% { transform: rotate(-12deg); }
+    88% { transform: rotate(9deg); }
+    92% { transform: rotate(-6deg); }
+    96% { transform: rotate(3deg); }
+}
+
+.gh-notif-mark-btn {
+    border: 1px solid var(--gh-sidebar-border);
+    background: transparent;
+    color: var(--gh-sidebar-muted);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    padding: 0.12rem 0.5rem;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.gh-notif-mark-btn:hover {
+    background-color: rgba(37, 99, 235, 0.12);
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
+.gh-notif-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+
+/* Khi in ấn (VD: Hóa đơn Checkout) tự động ẩn thanh bên và thanh trên */
+@media print {
+    .gh-sidebar,
+    .gh-topbar,
+    .gh-footer,
+    .gh-sidebar-backdrop,
+    #ghFloatingChatRoot {
+        display: none !important;
+    }
+
+    .gh-main-wrapper {
+        margin-left: 0 !important;
+    }
 }

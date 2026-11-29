@@ -1,0 +1,485 @@
+@page
+@model HotelManager.Pages.QuanLyTienSanh.QuanLyDoThatLacModel
+@{
+    ViewData["Title"] = "Quản Lý & Tra Cứu Đồ Thất Lạc (Lost & Found)";
+}
+
+<div class="container-fluid py-4 bg-light min-vh-100">
+    <!-- TIÊU ĐỀ & NÚT THAO TÁC NHANH -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">
+                <i class="bi bi-bag-heart-fill text-warning me-2"></i>QUẢN LÝ & TRA CỨU ĐỒ THẤT LẠC (LOST & FOUND)
+            </h3>
+            <p class="text-muted mb-0">Tiếp nhận báo cáo kèm hình ảnh từ bộ phận Buồng phòng, lưu giữ tại quầy và tra cứu nhanh khi khách hàng tới hỏi</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-page="/QuanLyTienSanh/Index" class="btn btn-outline-secondary fw-semibold shadow-sm">
+                <i class="bi bi-arrow-left me-1"></i> Về Tiền sảnh
+            </a>
+            <button type="button" class="btn btn-warning text-dark fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalThemDoThatLac">
+                <i class="bi bi-plus-circle-fill me-1"></i> Ghi nhận đồ thất lạc mới
+            </button>
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO KẾT QUẢ THAO TÁC -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm fw-semibold" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm fw-semibold" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 THẺ KPI TỔNG QUAN -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white border-start border-4 border-primary">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Tổng số món ghi nhận</div>
+                    <div class="fs-2 fw-bold text-primary mt-1">@Model.TongSoMon</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white border-start border-4 border-danger">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Chờ Lễ tân tiếp nhận</div>
+                    <div class="fs-2 fw-bold text-danger mt-1">@Model.SoChoTiepNhan</div>
+                    @if (Model.SoChoTiepNhan > 0)
+                    {
+                        <span class="badge bg-danger bg-opacity-10 text-danger small mt-1">
+                            <i class="bi bi-bell-fill me-1"></i>Mới từ Buồng phòng
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white border-start border-4 border-warning">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Đang lưu kho Lễ tân</div>
+                    <div class="fs-2 fw-bold text-warning-emphasis mt-1">@Model.SoDangLuuKho</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white border-start border-4 border-success">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Đã bàn giao trả khách</div>
+                    <div class="fs-2 fw-bold text-success mt-1">@Model.SoDaTraKhach</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- THANH TRA CỨU NHANH KHI KHÁCH HÀNG TỚI HỎI -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h6 class="fw-bold text-primary mb-3">
+                <i class="bi bi-search me-2"></i>Tra cứu nhanh đồ thất lạc (Theo tên đồ, đặc điểm, số phòng, tên/SĐT khách...)
+            </h6>
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label asp-for="TuKhoa" class="form-label small fw-semibold mb-1">Từ khóa tra cứu</label>
+                    <input asp-for="TuKhoa" class="form-control" placeholder="VD: iPhone, Ví da, 101, Nguyễn Văn A, 090..." />
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="LoaiDoVatLoc" class="form-label small fw-semibold mb-1">Loại đồ vật</label>
+                    <select asp-for="LoaiDoVatLoc" class="form-select">
+                        <option value="Tất cả">Tất cả loại</option>
+                        <option value="Thiết bị điện tử">Thiết bị điện tử</option>
+                        <option value="Giấy tờ tùy thân">Giấy tờ tùy thân</option>
+                        <option value="Ví / Tiền mặt">Ví / Tiền mặt</option>
+                        <option value="Trang sức / Đồng hồ">Trang sức / Đồng hồ</option>
+                        <option value="Quần áo / Phụ kiện">Quần áo / Phụ kiện</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="TrangThaiLoc" class="form-label small fw-semibold mb-1">Trạng thái</label>
+                    <select asp-for="TrangThaiLoc" class="form-select">
+                        <option value="Tất cả">Tất cả trạng thái</option>
+                        <option value="Chờ Lễ tân tiếp nhận">Chờ Lễ tân tiếp nhận</option>
+                        <option value="Đang lưu kho Lễ tân">Đang lưu kho Lễ tân</option>
+                        <option value="Đã trả khách">Đã trả khách</option>
+                        <option value="Đã thanh lý">Đã thanh lý</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="TuNgay" class="form-label small fw-semibold mb-1">Từ ngày</label>
+                    <input asp-for="TuNgay" type="date" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="DenNgay" class="form-label small fw-semibold mb-1">Đến ngày</label>
+                    <input asp-for="DenNgay" type="date" class="form-control" />
+                </div>
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    <a asp-page="./QuanLyDoThatLac" class="btn btn-light border px-3">Đặt lại</a>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">
+                        <i class="bi bi-search me-1"></i> Tra cứu ngay
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH ĐỒ THẤT LẠC KÈM HÌNH ẢNH -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="bi bi-list-check me-2 text-primary"></i>Danh sách đồ thất lạc (@Model.DanhSachDoThatLac.Count món)
+            </h5>
+            <span class="small text-muted">Nhấn vào hình ảnh để phóng to đối chiếu với khách hàng</span>
+        </div>
+
+        <div class="card-body p-0">
+            @if (Model.DanhSachDoThatLac.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-uppercase text-muted">
+                            <tr>
+                                <th class="ps-4" style="width: 110px;">Hình ảnh</th>
+                                <th>Thông tin đồ vật & Mô tả</th>
+                                <th>Vị trí / Thời gian phát hiện</th>
+                                <th>Khách hàng liên quan</th>
+                                <th>Lưu kho & Trạng thái</th>
+                                <th class="text-center pe-4" style="width: 190px;">Thao tác Lễ tân</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.DanhSachDoThatLac)
+                            {
+                                string badgeClass = item.TrangThai switch
+                                {
+                                    "Chờ Lễ tân tiếp nhận" => "bg-danger text-white",
+                                    "Đang lưu kho Lễ tân" => "bg-warning text-dark",
+                                    "Đã trả khách" => "bg-success text-white",
+                                    _ => "bg-secondary text-white"
+                                };
+
+                                <tr class="@(item.TrangThai == "Chờ Lễ tân tiếp nhận" ? "table-warning bg-opacity-25" : "")">
+                                    <!-- Hình ảnh đồ thất lạc -->
+                                    <td class="ps-4">
+                                        @if (!string.IsNullOrWhiteSpace(item.HinhAnh))
+                                        {
+                                            <img src="@item.HinhAnh" alt="@item.TenDoVat"
+                                                 class="rounded-3 border shadow-sm object-fit-cover"
+                                                 style="width: 82px; height: 82px; cursor: zoom-in;"
+                                                 onclick="xemAnhLon('@item.HinhAnh', '@item.TenDoVat.Replace("'", "\\'")')" />
+                                        }
+                                        else
+                                        {
+                                            <div class="rounded-3 border bg-light d-flex flex-column align-items-center justify-content-center text-muted"
+                                                 style="width: 82px; height: 82px;">
+                                                <i class="bi bi-image fs-4"></i>
+                                                <span style="font-size: 0.65rem;">Không có ảnh</span>
+                                            </div>
+                                        }
+                                    </td>
+
+                                    <!-- Thông tin đồ vật -->
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="badge bg-light text-dark border font-monospace">@item.MaDoThatLac</span>
+                                            <span class="badge bg-info bg-opacity-10 text-info border border-info">@(item.LoaiDoVat ?? "Khác")</span>
+                                        </div>
+                                        <div class="fw-bold text-dark fs-6">@item.TenDoVat</div>
+                                        <div class="small text-muted mt-1">@item.MoTaChiTiet</div>
+                                    </td>
+
+                                    <!-- Vị trí & Thời gian -->
+                                    <td class="small">
+                                        @if (!string.IsNullOrWhiteSpace(item.SoPhong))
+                                        {
+                                            <div class="fw-bold text-primary">
+                                                <i class="bi bi-door-open-fill me-1"></i>Phòng @item.SoPhong
+                                            </div>
+                                        }
+                                        <div class="text-dark">
+                                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>@(item.ViTriTimThay ?? "Không rõ vị trí")
+                                        </div>
+                                        <div class="text-muted mt-1">
+                                            <i class="bi bi-clock me-1"></i>@item.ThoiGianPhatHien.ToString("dd/MM/yyyy HH:mm")
+                                        </div>
+                                        <div class="text-muted">
+                                            <i class="bi bi-person-badge me-1"></i>Báo cáo: <strong>@(item.NguoiBaoCaoTen ?? "Buồng phòng")</strong>
+                                        </div>
+                                    </td>
+
+                                    <!-- Thông tin khách liên quan (tự động gợi ý từ phòng) -->
+                                    <td class="small">
+                                        @if (!string.IsNullOrWhiteSpace(item.TenKhachLienQuan))
+                                        {
+                                            <div class="fw-bold text-dark">@item.TenKhachLienQuan</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.SDTKhachLienQuan))
+                                            {
+                                                <a href="tel:@item.SDTKhachLienQuan" class="text-decoration-none text-success fw-semibold">
+                                                    <i class="bi bi-telephone-fill me-1"></i>@item.SDTKhachLienQuan
+                                                </a>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fst-italic">Chưa xác định khách</span>
+                                        }
+
+                                        @if (item.TrangThai == "Đã trả khách" && !string.IsNullOrWhiteSpace(item.NguoiNhanLaiTen))
+                                        {
+                                            <div class="mt-2 pt-2 border-top text-success">
+                                                <div class="fw-bold"><i class="bi bi-person-check-fill me-1"></i>Đã trả: @item.NguoiNhanLaiTen</div>
+                                                @if (!string.IsNullOrWhiteSpace(item.NguoiNhanLaiCCCD))
+                                                {
+                                                    <div class="font-monospace">CCCD: @item.NguoiNhanLaiCCCD</div>
+                                                }
+                                                @if (item.ThoiGianTraKhach.HasValue)
+                                                {
+                                                    <div class="text-muted">@item.ThoiGianTraKhach.Value.ToString("dd/MM/yyyy HH:mm") (NV: @item.NguoiBanGiaoTen)</div>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+
+                                    <!-- Lưu kho & Trạng thái -->
+                                    <td class="small">
+                                        <span class="badge rounded-pill px-3 py-2 @badgeClass mb-2">@item.TrangThai</span>
+                                        @if (!string.IsNullOrWhiteSpace(item.ViTriLuuGiu))
+                                        {
+                                            <div class="text-dark">
+                                                <i class="bi bi-safe2-fill text-secondary me-1"></i>@item.ViTriLuuGiu
+                                            </div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.GhiChuBanGiao))
+                                        {
+                                            <div class="text-muted mt-1 fst-italic">Ghi chú: @item.GhiChuBanGiao</div>
+                                        }
+                                    </td>
+
+                                    <!-- Thao tác Lễ tân -->
+                                    <td class="text-center pe-4">
+                                        <div class="d-flex flex-column gap-2">
+                                            @if (item.TrangThai == "Chờ Lễ tân tiếp nhận")
+                                            {
+                                                <button type="button" class="btn btn-sm btn-primary fw-bold shadow-sm"
+                                                        onclick="moModalTiepNhan('@item.MaDoThatLac', '@item.TenDoVat.Replace("'", "\\'")')">
+                                                    <i class="bi bi-box-arrow-in-down me-1"></i>Tiếp nhận vào kho
+                                                </button>
+                                            }
+                                            @if (item.TrangThai == "Chờ Lễ tân tiếp nhận" || item.TrangThai == "Đang lưu kho Lễ tân")
+                                            {
+                                                <button type="button" class="btn btn-sm btn-success fw-bold shadow-sm"
+                                                        onclick="moModalTraKhach('@item.MaDoThatLac', '@item.TenDoVat.Replace("'", "\\'")', '@((item.TenKhachLienQuan ?? "").Replace("'", "\\'"))')">
+                                                    <i class="bi bi-hand-thumbs-up-fill me-1"></i>Bàn giao trả khách
+                                                </button>
+                                            }
+                                            @if (item.TrangThai == "Đang lưu kho Lễ tân")
+                                            {
+                                                <form method="post" asp-page-handler="ThanhLy" class="m-0"
+                                                      onsubmit="return confirm('Xác nhận chuyển đồ thất lạc này sang trạng thái Đã thanh lý?');">
+                                                    <input type="hidden" name="maDoThatLac" value="@item.MaDoThatLac" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">
+                                                        <i class="bi bi-archive me-1"></i>Thanh lý
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (item.TrangThai == "Đã trả khách" || item.TrangThai == "Đã thanh lý")
+                                            {
+                                                <span class="text-muted small"><i class="bi bi-check2-all me-1"></i>Đã hoàn tất</span>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    <p class="mb-0">Chưa có món đồ thất lạc nào khớp với điều kiện tra cứu.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 1: TIẾP NHẬN ĐỒ THẤT LẠC VÀO KHO LỄ TÂN -->
+<div class="modal fade" id="modalTiepNhan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-down me-2"></i>Tiếp Nhận Đồ Thất Lạc</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="TiepNhan">
+                <div class="modal-body p-4">
+                    <input type="hidden" asp-for="MaDoThatLacThaoTac" id="inputMaTLTiepNhan" />
+                    <p class="mb-3">Xác nhận Lễ tân đã nhận món đồ <strong id="lblTenDoTiepNhan" class="text-primary"></strong> từ Buồng phòng:</p>
+                    <div class="mb-0">
+                        <label asp-for="ViTriLuuGiuInput" class="form-label fw-bold small">Vị trí cất giữ tại Quầy Lễ tân</label>
+                        <input asp-for="ViTriLuuGiuInput" class="form-control" placeholder="VD: Tủ Két Quầy Lễ Tân - Ngăn A1" value="Tủ lưu giữ Quầy Lễ tân" required />
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Xác nhận tiếp nhận</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: BÀN GIAO TRẢ LẠI ĐỒ CHO KHÁCH -->
+<div class="modal fade" id="modalTraKhach" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-person-check-fill me-2"></i>Xác Nhận Bàn Giao Trả Khách</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="TraKhach">
+                <div class="modal-body p-4">
+                    <input type="hidden" asp-for="MaDoThatLacThaoTac" id="inputMaTLTraKhach" />
+                    <p class="mb-3">Bàn giao món đồ: <strong id="lblTenDoTraKhach" class="text-success"></strong></p>
+
+                    <div class="mb-3">
+                        <label asp-for="NguoiNhanLaiTenInput" class="form-label fw-bold small">Họ tên khách hàng nhận lại <span class="text-danger">*</span></label>
+                        <input asp-for="NguoiNhanLaiTenInput" id="inputTenNguoiNhanLai" class="form-control" required placeholder="Nhập họ tên người đến nhận..." />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="NguoiNhanLaiCCCDInput" class="form-label fw-bold small">Số CCCD / Hộ chiếu đối chiếu</label>
+                        <input asp-for="NguoiNhanLaiCCCDInput" class="form-control font-monospace" placeholder="Nhập số giấy tờ tùy thân..." />
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="GhiChuBanGiaoInput" class="form-label fw-bold small">Ghi chú bàn giao</label>
+                        <textarea asp-for="GhiChuBanGiaoInput" class="form-control" rows="2" placeholder="VD: Khách đã kiểm tra đủ tài sản và ký nhận..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success fw-bold px-4">Hoàn tất bàn giao</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: LỄ TÂN GHI NHẬN ĐỒ THẤT LẠC MỚI -->
+<div class="modal fade" id="modalThemDoThatLac" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-warning text-dark border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-bag-plus-fill me-2"></i>Ghi Nhận Đồ Thất Lạc Mới Tại Quầy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="ThemMoi" enctype="multipart/form-data">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label asp-for="TenDoVatMoi" class="form-label fw-bold small">Tên đồ vật <span class="text-danger">*</span></label>
+                            <input asp-for="TenDoVatMoi" class="form-control" required placeholder="VD: Túi xách đen, Chìa khóa xe, Kính mát..." />
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="LoaiDoVatMoi" class="form-label fw-bold small">Phân loại</label>
+                            <select asp-for="LoaiDoVatMoi" class="form-select">
+                                <option value="Thiết bị điện tử">Thiết bị điện tử</option>
+                                <option value="Giấy tờ tùy thân">Giấy tờ tùy thân</option>
+                                <option value="Ví / Tiền mặt">Ví / Tiền mặt</option>
+                                <option value="Trang sức / Đồng hồ">Trang sức / Đồng hồ</option>
+                                <option value="Quần áo / Phụ kiện">Quần áo / Phụ kiện</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="MaPhongMoi" class="form-label fw-bold small">Phòng liên quan (Nếu có)</label>
+                            <select asp-for="MaPhongMoi" class="form-select">
+                                <option value="">-- Khu vực chung / Sảnh --</option>
+                                @foreach (var p in Model.DanhSachPhong)
+                                {
+                                    <option value="@p.MaPhong">Phòng @(p.SoPhong ?? p.MaPhong)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="ViTriTimThayMoi" class="form-label fw-bold small">Vị trí tìm thấy cụ thể</label>
+                            <input asp-for="ViTriTimThayMoi" class="form-control" placeholder="VD: Ghế sofa sảnh chính, Thang máy tầng 2..." />
+                        </div>
+                        <div class="col-md-12">
+                            <label asp-for="MoTaChiTietMoi" class="form-label fw-bold small">Mô tả chi tiết nhận dạng <span class="text-danger">*</span></label>
+                            <textarea asp-for="MoTaChiTietMoi" class="form-control" rows="3" required placeholder="Màu sắc, thương hiệu, tình trạng vật phẩm..."></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="ViTriLuuGiuMoi" class="form-label fw-bold small">Vị trí cất giữ tại quầy</label>
+                            <input asp-for="ViTriLuuGiuMoi" class="form-control" value="Tủ lưu giữ Quầy Lễ tân" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="TenKhachLienQuanMoi" class="form-label fw-bold small">Tên khách liên quan (Nếu biết)</label>
+                            <input asp-for="TenKhachLienQuanMoi" class="form-control" placeholder="Không bắt buộc..." />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="SDTKhachLienQuanMoi" class="form-label fw-bold small">SĐT khách (Nếu biết)</label>
+                            <input asp-for="SDTKhachLienQuanMoi" class="form-control" placeholder="Không bắt buộc..." />
+                        </div>
+                        <div class="col-md-12">
+                            <label asp-for="AnhDoVatMoi" class="form-label fw-bold small">Hình ảnh đồ thất lạc</label>
+                            <input asp-for="AnhDoVatMoi" type="file" class="form-control" accept="image/*" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4">Lưu vào kho Lễ tân</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: PHÓNG TO HÌNH ẢNH ĐỒ THẤT LẠC -->
+<div class="modal fade" id="modalXemAnhLon" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white border-0">
+                <h5 class="modal-title fw-bold" id="lblTieuDeAnhLon">Hình ảnh đồ thất lạc</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center bg-dark p-3">
+                <img id="imgAnhLon" src="" class="img-fluid rounded-3" style="max-height: 75vh;" alt="Hình ảnh chi tiết đồ thất lạc" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function moModalTiepNhan(ma, ten) {
+            document.getElementById('inputMaTLTiepNhan').value = ma;
+            document.getElementById('lblTenDoTiepNhan').innerText = ten + ' (' + ma + ')';
+            new bootstrap.Modal(document.getElementById('modalTiepNhan')).show();
+        }
+
+        function moModalTraKhach(ma, ten, tenKhachGoiY) {
+            document.getElementById('inputMaTLTraKhach').value = ma;
+            document.getElementById('lblTenDoTraKhach').innerText = ten + ' (' + ma + ')';
+            document.getElementById('inputTenNguoiNhanLai').value = tenKhachGoiY || '';
+            new bootstrap.Modal(document.getElementById('modalTraKhach')).show();
+        }
+
+        function xemAnhLon(url, ten) {
+            document.getElementById('lblTieuDeAnhLon').innerText = 'Hình ảnh: ' + ten;
+            document.getElementById('imgAnhLon').src = url;
+            new bootstrap.Modal(document.getElementById('modalXemAnhLon')).show();
+        }
+    </script>
+}

@@ -102,7 +102,16 @@
                             @foreach (var item in Model.DanhSachChiTiet)
                             {
                                 <tr>
-                                    <td><span class="badge bg-secondary bg-opacity-10 text-dark">@item.HangMuc</span></td>
+                                    <td>
+                                        @if (item.HangMuc == "Phụ thu giờ")
+                                        {
+                                            <span class="badge bg-warning text-dark"><i class="bi bi-clock-fill me-1"></i>@item.HangMuc</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary bg-opacity-10 text-dark">@item.HangMuc</span>
+                                        }
+                                    </td>
                                     <td>@item.MoTa</td>
                                     <td class="text-center fw-bold">@item.SoLuong</td>
                                     <td class="text-end">@item.DonGia.ToString("N0") đ</td>
@@ -153,10 +162,54 @@
             </div>
         </div>
 
-        <!-- CỘT PHẢI: KHUNG XÁC NHẬN THANH TOÁN CHO LỄ TÂN (Ẩn khi in) -->
+        <!-- CỘT PHẢI: KHUNG KIỂM TRA PHỤ THU GIỜ & XÁC NHẬN THANH TOÁN CHO LỄ TÂN (Ẩn khi in) -->
         <div class="col-lg-4 d-print-none">
             @if (Model.CoTheChotThanhToan)
             {
+                <!-- Card kiểm tra & áp dụng Phụ thu Check-out trễ trước khi chốt hóa đơn -->
+                <div class="card shadow-sm border-0 rounded-4 p-3 mb-3 border-top border-warning border-4" style="background-color: #fffdf5;">
+                    <h6 class="fw-bold text-dark mb-2">
+                        <i class="bi bi-clock-history text-warning me-1"></i>Kiểm tra Phụ thu Check-out trễ
+                    </h6>
+                    @if (Model.PhuThuCheckOutTreHienTai > 0)
+                    {
+                        <div class="alert alert-success py-2 px-3 small mb-2">
+                            <i class="bi bi-check-circle-fill me-1"></i>Đã áp dụng phụ thu Check-out trễ: <strong>@Model.PhuThuCheckOutTreHienTai.ToString("N0") đ</strong>
+                        </div>
+                    }
+                    else if (Model.PhanTramGoiYCheckOutTre > 0)
+                    {
+                        <div class="alert alert-warning py-2 px-3 small mb-2">
+                            <i class="bi bi-alarm-fill text-danger me-1"></i>
+                            Hiện tại <strong>@DateTime.Now.ToString("HH:mm")</strong> (sau 12:15) → Gợi ý phụ thu <strong>@Model.PhanTramGoiYCheckOutTre%</strong> (<strong>@Model.TienGoiYCheckOutTre.ToString("N0") đ</strong>).
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="small text-muted mb-2">
+                            Giờ trả chuẩn: <strong>12:00</strong> (Ân hạn 12:15). Đơn giá phòng: <strong>@Model.DonGiaPhongHienTai.ToString("N0") đ/đêm</strong>.
+                        </div>
+                    }
+
+                    <form method="post" asp-page-handler="CapNhatPhuThuCheckOutTre">
+                        <input type="hidden" asp-for="MaDatPhong" />
+                        <div class="mb-2">
+                            <select asp-for="PhanTramPhuThuCheckOutTreChon" class="form-select form-select-sm fw-semibold">
+                                <option value="0">0% — Đúng giờ / Miễn phí VIP (Gỡ phụ thu)</option>
+                                <option value="30">30% — Trả trễ 12:15 - 15:00 (@((Math.Round(Model.DonGiaPhongHienTai * 0.30m, 0)).ToString("N0")) đ)</option>
+                                <option value="50">50% — Trả trễ 15:00 - 18:00 (@((Math.Round(Model.DonGiaPhongHienTai * 0.50m, 0)).ToString("N0")) đ)</option>
+                                <option value="100">100% — Trả trễ sau 18:00 (@Model.DonGiaPhongHienTai.ToString("N0") đ)</option>
+                            </select>
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <input asp-for="LyDoPhuThuCheckOutTre" class="form-control" placeholder="Lý do áp dụng / miễn phí VIP..." maxlength="150" />
+                            <button type="submit" class="btn btn-warning text-dark fw-bold">
+                                <i class="bi bi-arrow-repeat me-1"></i>Cập nhật
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
                 <div class="card shadow-sm border-0 rounded-4 p-4 border-top border-primary border-4">
                     <h5 class="fw-bold text-primary mb-3">
                         <i class="bi bi-credit-card-2-front me-2"></i>Xác nhận Thu tiền & Check-out

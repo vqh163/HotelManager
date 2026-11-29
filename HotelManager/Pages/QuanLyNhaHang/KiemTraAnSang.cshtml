@@ -1,0 +1,367 @@
+@page
+@model HotelManager.Pages.QuanLyNhaHang.KiemTraAnSangModel
+@{
+    ViewData["Title"] = "Kiểm Tra Suất Ăn Sáng (Buffet)";
+    var vi = new System.Globalization.CultureInfo("vi-VN");
+}
+
+<div class="container-fluid py-4 px-3 px-lg-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm fw-semibold mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm fw-semibold mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Tiêu đề & Thanh lọc -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-cup-hot-fill text-warning me-2"></i>Kiểm Tra Suất Ăn Sáng Miễn Phí
+            </h3>
+            <p class="text-muted small mb-0">
+                Đối soát quyền lợi Buffet sáng (06:00 – 10:00) theo phòng đang lưu trú (DANG_O) · Phụ thu khách đi thêm:
+                <strong>@HotelManager.Pages.QuanLyNhaHang.KiemTraAnSangModel.DonGiaSuatAnSangThem.ToString("N0", vi) VND/suất</strong>
+            </p>
+        </div>
+        <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm shadow-sm" style="width: 240px;">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" asp-for="TuKhoa" class="form-control border-start-0" placeholder="Tìm số phòng, tên khách, SĐT..." />
+            </div>
+            <input type="date" name="NgayLoc" value="@Model.NgayDangXem.ToString("yyyy-MM-dd")" class="form-control form-control-sm shadow-sm" style="width: 155px;" onchange="this.form.submit()" />
+            <button type="submit" class="btn btn-primary btn-sm fw-bold px-3">
+                <i class="bi bi-funnel me-1"></i>Lọc
+            </button>
+            @if (!string.IsNullOrWhiteSpace(Model.TuKhoa))
+            {
+                <a asp-page="./KiemTraAnSang" asp-route-NgayLoc="@Model.NgayDangXem.ToString("yyyy-MM-dd")" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
+            }
+        </form>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small fw-semibold">Phòng đang lưu trú</div>
+                        <div class="fs-3 fw-bold text-primary mt-1">@Model.TongPhongDangO</div>
+                    </div>
+                    <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+                        <i class="bi bi-door-open-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small fw-semibold">Định mức suất miễn phí</div>
+                        <div class="fs-3 fw-bold text-dark mt-1">@Model.TongSuatMienPhi</div>
+                    </div>
+                    <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3">
+                        <i class="bi bi-ticket-perforated-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small fw-semibold">Đã check-in hôm nay</div>
+                        <div class="fs-3 fw-bold text-success mt-1">
+                            @Model.TongSuatDaDung
+                            @if (Model.TongSuatTinhPhiThem > 0)
+                            {
+                                <span class="fs-6 text-warning fw-semibold">(+@Model.TongSuatTinhPhiThem thêm)</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="rounded-3 bg-success bg-opacity-10 text-success p-3">
+                        <i class="bi bi-check2-circle fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small fw-semibold">Còn lại chưa dùng</div>
+                        <div class="fs-3 fw-bold text-info mt-1">@Model.TongSuatConLai</div>
+                    </div>
+                    <div class="rounded-3 bg-info bg-opacity-10 text-info p-3">
+                        <i class="bi bi-hourglass-split fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng danh sách phòng đang lưu trú & Check-in nhanh -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-list-check text-primary me-2"></i>Danh sách Phòng đủ điều kiện Ăn sáng (@Model.NgayDangXem.ToString("dd/MM/yyyy"))</h5>
+            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">@Model.DanhSachPhongLuuTru.Count phòng</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Phòng</th>
+                        <th>Khách đại diện & Hạng VIP</th>
+                        <th>Lưu trú</th>
+                        <th class="text-center">Định mức</th>
+                        <th class="text-center">Đã dùng</th>
+                        <th class="text-center">Còn lại</th>
+                        <th class="text-end pe-4">Xác nhận ăn sáng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.DanhSachPhongLuuTru.Any())
+                    {
+                        foreach (var p in Model.DanhSachPhongLuuTru)
+                        {
+                            string vipBadge = p.HangThanhVien switch
+                            {
+                                "Kim cương" => "bg-primary text-white",
+                                "Vàng" => "bg-warning text-dark",
+                                "Bạc" => "bg-secondary text-white",
+                                _ => "bg-light text-muted border"
+                            };
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold fs-5 text-primary">Phòng @p.SoPhong</div>
+                                    <div class="small text-muted">@p.LoaiPhong · #@p.MaDatPhong</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@p.TenKhach</div>
+                                    <div class="small text-muted">
+                                        @if (!string.IsNullOrEmpty(p.SoDienThoai))
+                                        {
+                                            <span class="me-2"><i class="bi bi-telephone me-1"></i>@p.SoDienThoai</span>
+                                        }
+                                        <span class="badge @vipBadge rounded-pill">@p.HangThanhVien</span>
+                                    </div>
+                                </td>
+                                <td class="small text-muted">
+                                    <div>Nhận: <strong>@(p.NgayNhan?.ToString("dd/MM") ?? "--")</strong></div>
+                                    <div>Trả: <strong>@(p.NgayTra?.ToString("dd/MM") ?? "--")</strong></div>
+                                </td>
+                                <td class="text-center fw-bold">@p.SoSuatToiDa suất</td>
+                                <td class="text-center">
+                                    <span class="badge @(p.DaDungHomNay > 0 ? "bg-success" : "bg-light text-muted border") rounded-pill px-3">
+                                        @p.DaDungHomNay suất
+                                    </span>
+                                    @if (p.SuatThemHomNay > 0)
+                                    {
+                                        <div class="small text-warning fw-semibold mt-1">+@p.SuatThemHomNay phụ thu</div>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (p.ConLaiHomNay > 0)
+                                    {
+                                        <span class="badge bg-info bg-opacity-10 text-info border border-info rounded-pill px-3 fw-bold">
+                                            Còn @p.ConLaiHomNay suất (0đ)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-3 fw-bold">
+                                            Đã hết định mức
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button type="button"
+                                            class="btn btn-sm @(p.ConLaiHomNay > 0 ? "btn-success" : "btn-outline-warning") fw-bold rounded-pill px-3"
+                                            onclick="openBreakfastModal('@p.MaDatPhong', '@p.MaPhong', '@p.SoPhong', '@p.TenKhach.Replace("'", "\\'")', @p.ConLaiHomNay, @p.SoSuatToiDa)">
+                                        <i class="bi @(p.ConLaiHomNay > 0 ? "bi-check-circle-fill" : "bi-plus-circle") me-1"></i>
+                                        @(p.ConLaiHomNay > 0 ? "Check-in Ăn sáng" : "Mua thêm suất")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-cup-hot fs-1 d-block mb-2 opacity-50"></i>
+                                Hiện không có phòng nào đang lưu trú (DANG_O) khớp với bộ lọc.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Lịch sử check-in ăn sáng trong ngày -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-secondary me-2"></i>Lịch sử Check-in Buffet Sáng ngày @Model.NgayDangXem.ToString("dd/MM/yyyy")</h5>
+            <span class="badge bg-primary rounded-pill px-3">@Model.LichSuHomNay.Count lượt</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Giờ check-in</th>
+                        <th>Phòng</th>
+                        <th>Khách đại diện</th>
+                        <th class="text-center">Miễn phí</th>
+                        <th class="text-center">Tính phí thêm</th>
+                        <th>Ghi chú</th>
+                        <th>NV xác nhận</th>
+                        <th class="text-end pe-4">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.LichSuHomNay.Any())
+                    {
+                        foreach (var ls in Model.LichSuHomNay)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@ls.ThoiGianCheckIn.ToString("HH:mm:ss")</td>
+                                <td><span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-2 py-1">Phòng @ls.SoPhong</span></td>
+                                <td class="fw-semibold">@ls.TenKhachDaiDien</td>
+                                <td class="text-center"><span class="badge bg-success rounded-pill">@ls.SoSuatSuDung suất</span></td>
+                                <td class="text-center">
+                                    @if (ls.SoSuatTinhPhiThem > 0)
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-pill">+@ls.SoSuatTinhPhiThem (@ls.TongPhuThuThem.ToString("N0", vi)đ)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">0</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(ls.GhiChu) ? "—" : ls.GhiChu)</td>
+                                <td class="small fw-semibold">@ls.NhanVienXacNhan</td>
+                                <td class="text-end pe-4">
+                                    <form method="post" asp-page-handler="HoanTacCheckIn" class="d-inline"
+                                          onsubmit="return confirm('Hoàn tác lượt check-in ăn sáng của Phòng @ls.SoPhong?');">
+                                        <input type="hidden" name="maCheckInAnSang" value="@ls.MaCheckInAnSang" />
+                                        <input type="hidden" name="ngayLoc" value="@Model.NgayDangXem.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Hoàn tác
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted small">Chưa có lượt check-in ăn sáng nào trong ngày này.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL XÁC NHẬN CHECK-IN ĂN SÁNG -->
+<div class="modal fade" id="breakfastCheckInModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-cup-hot-fill me-2"></i>Xác Nhận Dùng Bữa Sáng — Phòng <span id="bfSoPhong"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="CheckInAnSang">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="maDatPhong" id="bfMaDatPhong" />
+                    <input type="hidden" name="maPhong" id="bfMaPhong" />
+                    <input type="hidden" name="ngayLoc" value="@Model.NgayDangXem.ToString("yyyy-MM-dd")" />
+
+                    <div class="alert alert-light border rounded-3 mb-3">
+                        <div class="fw-bold text-dark" id="bfTenKhach">--</div>
+                        <div class="small text-muted mt-1">
+                            Quyền lợi miễn phí còn lại hôm nay:
+                            <strong class="text-success fs-6" id="bfConLaiText">0</strong> / <span id="bfToiDaText">0</span> suất
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold small">Số suất miễn phí (0đ)</label>
+                            <input type="number" name="soSuatMienPhi" id="bfSoSuatMienPhi" class="form-control fw-bold" min="0" value="1" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold small">Suất tính phí thêm (150k/suất)</label>
+                            <input type="number" name="soSuatTinhPhiThem" id="bfSoSuatThem" class="form-control fw-bold" min="0" value="0" required oninput="updateExtraBreakfastFee()" />
+                        </div>
+                    </div>
+
+                    <div id="bfPhuThuAlert" class="alert alert-warning py-2 px-3 small mb-3" style="display: none;">
+                        <i class="bi bi-cash-coin me-1"></i>Phụ thu thêm <strong id="bfPhuThuText">0 VND</strong> sẽ tự động ghi vào hóa đơn phòng (Folio) khi Check-out.
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label fw-bold small">Ghi chú (Tùy chọn)</label>
+                        <input type="text" name="ghiChu" class="form-control" placeholder="VD: Bàn khu vực sân vườn, trẻ em dưới 6 tuổi..." />
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border px-4 fw-bold" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success px-4 fw-bold">
+                        <i class="bi bi-check-lg me-1"></i>Xác nhận Check-in
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openBreakfastModal(maDP, maPhong, soPhong, tenKhach, conLai, toiDa) {
+            document.getElementById('bfMaDatPhong').value = maDP;
+            document.getElementById('bfMaPhong').value = maPhong;
+            document.getElementById('bfSoPhong').innerText = soPhong;
+            document.getElementById('bfTenKhach').innerText = tenKhach;
+            document.getElementById('bfConLaiText').innerText = conLai;
+            document.getElementById('bfToiDaText').innerText = toiDa;
+
+            const inpMienPhi = document.getElementById('bfSoSuatMienPhi');
+            const inpThem = document.getElementById('bfSoSuatThem');
+            inpMienPhi.max = conLai;
+            if (conLai > 0) {
+                inpMienPhi.value = Math.min(1, conLai);
+                inpThem.value = 0;
+            } else {
+                inpMienPhi.value = 0;
+                inpThem.value = 1;
+            }
+            updateExtraBreakfastFee();
+            new bootstrap.Modal(document.getElementById('breakfastCheckInModal')).show();
+        }
+
+        function updateExtraBreakfastFee() {
+            const extra = parseInt(document.getElementById('bfSoSuatThem').value || '0', 10);
+            const alertBox = document.getElementById('bfPhuThuAlert');
+            if (extra > 0) {
+                alertBox.style.display = 'block';
+                document.getElementById('bfPhuThuText').innerText = (extra * 150000).toLocaleString('vi-VN') + ' VND';
+            } else {
+                alertBox.style.display = 'none';
+            }
+        }
+    </script>
+}

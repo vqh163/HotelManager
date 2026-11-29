@@ -1,0 +1,230 @@
+@page
+@model HotelManager.Pages.Auth.CaiDatTaiKhoanModel
+@{
+    ViewData["Title"] = "Cài đặt Tài khoản";
+    string chuCaiDau = !string.IsNullOrWhiteSpace(Model.HoTenHienThi)
+        ? Model.HoTenHienThi.Trim().Substring(0, 1).ToUpperInvariant()
+        : "U";
+}
+
+<div class="container-fluid py-4 px-md-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-sliders text-primary me-2"></i>Cài đặt Tài khoản
+            </h3>
+            <p class="text-muted small mb-0">Quản lý ảnh đại diện, thông tin hồ sơ và bảo mật mật khẩu đăng nhập</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ThongBaoThanhCong))
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm rounded-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@Model.ThongBaoThanhCong
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ThongBaoLoi))
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ThongBaoLoi
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: ẢNH ĐẠI DIỆN & THÔNG TIN HỒ SƠ -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">
+                        <i class="bi bi-person-circle text-primary me-2"></i>Ảnh đại diện & Hồ sơ
+                    </h5>
+
+                    <div class="text-center py-3">
+                        <div class="position-relative d-inline-block mb-3">
+                            @if (!string.IsNullOrEmpty(Model.AvatarUrl))
+                            {
+                                <img id="avatarPreviewImg" src="@Model.AvatarUrl" alt="Ảnh đại diện"
+                                     class="rounded-circle object-fit-cover border border-3 border-primary shadow-sm"
+                                     style="width: 112px; height: 112px;" />
+                                <div id="avatarFallbackCircle" class="rounded-circle bg-dark text-white fw-bold align-items-center justify-content-center shadow-sm"
+                                     style="width: 112px; height: 112px; font-size: 2.5rem; display: none;">
+                                    @chuCaiDau
+                                </div>
+                            }
+                            else
+                            {
+                                <img id="avatarPreviewImg" src="" alt="Ảnh đại diện"
+                                     class="rounded-circle object-fit-cover border border-3 border-primary shadow-sm"
+                                     style="width: 112px; height: 112px; display: none;" />
+                                <div id="avatarFallbackCircle" class="rounded-circle bg-dark text-white fw-bold d-inline-flex align-items-center justify-content-center shadow-sm"
+                                     style="width: 112px; height: 112px; font-size: 2.5rem;">
+                                    @chuCaiDau
+                                </div>
+                            }
+                        </div>
+
+                        <h5 class="fw-bold mb-1">@Model.HoTenHienThi</h5>
+                        <div class="mb-3">
+                            <span class="badge bg-primary rounded-pill px-3 py-2">@Model.VaiTro</span>
+                            <span class="badge bg-secondary bg-opacity-25 text-body rounded-pill px-3 py-2 ms-1 font-monospace">@@@Model.TenDangNhap</span>
+                        </div>
+                    </div>
+
+                    <form method="post" asp-page-handler="CapNhatAvatar" enctype="multipart/form-data" class="mb-3">
+                        <label asp-for="TepAnhDaiDien" class="form-label small fw-semibold">Chọn ảnh đại diện mới (.jpg, .png, .webp — tối đa 5MB)</label>
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="file" asp-for="TepAnhDaiDien" class="form-control" accept="image/jpeg,image/png,image/webp" required onchange="previewSettingsAvatar(this)" />
+                            <button type="submit" class="btn btn-primary fw-bold px-3">
+                                <i class="bi bi-cloud-arrow-up-fill me-1"></i> Lưu ảnh
+                            </button>
+                        </div>
+                    </form>
+
+                    @if (!string.IsNullOrEmpty(Model.AvatarUrl))
+                    {
+                        <form method="post" asp-page-handler="XoaAvatar" class="text-center mb-3">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                    onclick="return confirm('Gỡ ảnh đại diện hiện tại và dùng biểu tượng mặc định?');">
+                                <i class="bi bi-trash me-1"></i> Gỡ ảnh đại diện
+                            </button>
+                        </form>
+                    }
+
+                    <hr class="my-3" />
+
+                    <div class="small">
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Mã tài khoản</span>
+                            <strong class="font-monospace">@Model.MaTaiKhoan</strong>
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.MaHoSoLienKet))
+                        {
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Mã hồ sơ liên kết</span>
+                                <strong class="font-monospace">@Model.MaHoSoLienKet</strong>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Số điện thoại</span>
+                            <strong>@Model.SoDienThoai</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2">
+                            <span class="text-muted">Email</span>
+                            <strong>@Model.Email</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: GIAO DIỆN SÁNG/TỐI & ĐỔI MẬT KHẨU -->
+        <div class="col-lg-7 d-flex flex-column gap-4">
+            <!-- 1. CÀI ĐẶT GIAO DIỆN HỆ THỐNG -->
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-1">
+                        <i class="bi bi-palette-fill text-warning me-2"></i>Giao diện hệ thống (Sáng / Tối)
+                    </h5>
+                    <p class="text-muted small mb-3">Tùy chọn được lưu tự động trên trình duyệt và áp dụng đồng bộ trên toàn bộ hệ thống.</p>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <button type="button" id="btnThemeLightCard" onclick="ghSetTheme('light')"
+                                    class="w-100 text-start p-3 rounded-4 border-2 border bg-body gh-theme-choice">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1">
+                                        <i class="bi bi-sun-fill me-1"></i>Chế độ Sáng
+                                    </span>
+                                    <i class="bi bi-check-circle-fill text-primary fs-5 gh-theme-check d-none" id="checkThemeLight"></i>
+                                </div>
+                                <div class="small text-muted">Nền sáng dịu mắt, phù hợp thao tác ban ngày tại quầy lễ tân & văn phòng.</div>
+                            </button>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="button" id="btnThemeDarkCard" onclick="ghSetTheme('dark')"
+                                    class="w-100 text-start p-3 rounded-4 border-2 border bg-body gh-theme-choice">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="badge bg-dark text-white rounded-pill px-3 py-1">
+                                        <i class="bi bi-moon-stars-fill me-1"></i>Chế độ Tối
+                                    </span>
+                                    <i class="bi bi-check-circle-fill text-primary fs-5 gh-theme-check d-none" id="checkThemeDark"></i>
+                                </div>
+                                <div class="small text-muted">Nền tối hiện đại, dịu mắt khi trực ca đêm, kiểm toán đêm hoặc làm việc trong môi trường thiếu sáng.</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ĐỔI MẬT KHẨU BẢO MẬT -->
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-1">
+                        <i class="bi bi-shield-lock-fill text-danger me-2"></i>Đổi mật khẩu tài khoản
+                    </h5>
+                    <p class="text-muted small mb-3">Mật khẩu mới phải có tối thiểu 6 ký tự và sẽ được mã hóa chuẩn SHA-256 trước khi lưu vào hệ thống.</p>
+
+                    <form method="post" asp-page-handler="DoiMatKhau">
+                        <div class="mb-3">
+                            <label asp-for="MatKhauHienTai" class="form-label small fw-bold">Mật khẩu hiện tại <span class="text-danger">*</span></label>
+                            <input type="password" asp-for="MatKhauHienTai" class="form-control" required autocomplete="current-password" placeholder="Nhập mật khẩu đang sử dụng..." />
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="MatKhauMoi" class="form-label small fw-bold">Mật khẩu mới <span class="text-danger">*</span></label>
+                                <input type="password" asp-for="MatKhauMoi" class="form-control" required minlength="6" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="XacNhanMatKhauMoi" class="form-label small fw-bold">Xác nhận mật khẩu mới <span class="text-danger">*</span></label>
+                                <input type="password" asp-for="XacNhanMatKhauMoi" class="form-control" required minlength="6" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới..." />
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-danger fw-bold px-4 rounded-pill shadow-sm">
+                                <i class="bi bi-key-fill me-1"></i> Cập nhật Mật khẩu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function previewSettingsAvatar(input) {
+            if (input.files && input.files[0]) {
+                const img = document.getElementById('avatarPreviewImg');
+                const fallback = document.getElementById('avatarFallbackCircle');
+                if (img) {
+                    img.src = URL.createObjectURL(input.files[0]);
+                    img.style.display = 'inline-block';
+                }
+                if (fallback) fallback.style.display = 'none';
+            }
+        }
+
+        function syncSettingsUiState() {
+            const currentTheme = document.documentElement.getAttribute('data-bs-theme') || 'light';
+            const btnLight = document.getElementById('btnThemeLightCard');
+            const btnDark = document.getElementById('btnThemeDarkCard');
+            const chkLight = document.getElementById('checkThemeLight');
+            const chkDark = document.getElementById('checkThemeDark');
+
+            if (btnLight && btnDark) {
+                btnLight.classList.toggle('border-primary', currentTheme === 'light');
+                btnDark.classList.toggle('border-primary', currentTheme === 'dark');
+            }
+            if (chkLight) chkLight.classList.toggle('d-none', currentTheme !== 'light');
+            if (chkDark) chkDark.classList.toggle('d-none', currentTheme !== 'dark');
+        }
+
+        document.addEventListener('DOMContentLoaded', syncSettingsUiState);
+        window.addEventListener('gh-theme-changed', syncSettingsUiState);
+    </script>
+}

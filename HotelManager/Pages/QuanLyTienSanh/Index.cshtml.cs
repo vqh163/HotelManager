@@ -36,6 +36,7 @@ namespace HotelManager.Pages.QuanLyTienSanh
             public DateTime? ThoiGianCheckInDuKien { get; set; }
             public DateTime? ThoiGianTraDuKien { get; set; }
             public bool DaDuCCCD => SoKhachDangLuuTru >= TongSoKhachDangKy;
+            public bool QuaGioCheckOut => ThoiGianTraDuKien.HasValue && DateTime.Now > ThoiGianTraDuKien.Value.AddMinutes(15);
         }
 
         // Biến lưu trữ thông báo lỗi/thành công trên giao diện
@@ -50,7 +51,13 @@ namespace HotelManager.Pages.QuanLyTienSanh
         public int SoKhachDaCheckOut { get; set; }
 
         public int SoPhongChuaDuKhach { get; set; }
+        public int SoPhongQuaGioTra { get; set; }
         public int TongPhongDangLuuTru { get; set; }
+
+        // Thống kê Đồ thất lạc do Buồng phòng báo cáo gửi về Lễ tân
+        public int SoDoThatLacChoTiepNhan { get; set; }
+        public int SoDoThatLacDangLuuKho { get; set; }
+        public List<DO_THAT_LAC> DanhSachDoThatLacMoi { get; set; } = new List<DO_THAT_LAC>();
 
         // Danh sách chi tiết các phòng đang lưu trú (Hiển thị khi Lễ tân click vào ô "Phòng đang lưu trú")
         public List<OccupiedRoomDetailViewModel> DanhSachPhongDangLuuTru { get; set; } = new List<OccupiedRoomDetailViewModel>();
@@ -162,6 +169,7 @@ namespace HotelManager.Pages.QuanLyTienSanh
                 }
 
                 SoPhongChuaDuKhach = demPhongChuaDu;
+                SoPhongQuaGioTra = DanhSachPhongDangLuuTru.Count(r => r.QuaGioCheckOut);
                 SoKhachDangChoCheckIn = khachChuaMoPhong + khachOChungConThieu;
                 TongPhongDangLuuTru = DanhSachPhongDangLuuTru.Count;
 
@@ -186,6 +194,21 @@ namespace HotelManager.Pages.QuanLyTienSanh
                     .Sum(dp => dp.SoLuongKhach ?? 0);
 
                 SoKhachDaCheckOut = Math.Max(soPhieuCheckOutHomNay, soKhachCheckOutTheoDon);
+
+                // =========================================================================
+                // 4. THỐNG KÊ ĐỒ THẤT LẠC (LOST & FOUND) DO BUỒNG PHÒNG GỬI VỀ LỄ TÂN
+                // =========================================================================
+                SoDoThatLacChoTiepNhan = await _context.DO_THAT_LAC.AsNoTracking()
+                    .CountAsync(d => d.TrangThai == "Chờ Lễ tân tiếp nhận");
+
+                SoDoThatLacDangLuuKho = await _context.DO_THAT_LAC.AsNoTracking()
+                    .CountAsync(d => d.TrangThai == "Đang lưu kho Lễ tân");
+
+                DanhSachDoThatLacMoi = await _context.DO_THAT_LAC.AsNoTracking()
+                    .Where(d => d.TrangThai == "Chờ Lễ tân tiếp nhận")
+                    .OrderByDescending(d => d.ThoiGianPhatHien)
+                    .Take(5)
+                    .ToListAsync();
 
                 return Page();
             }

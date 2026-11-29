@@ -44,6 +44,8 @@ namespace HotelManager.Helpers
         public const string PolicySuCo = "SuCoPolicy";
         public const string PolicyBuongPhong = "BuongPhongPolicy";
         public const string PolicyKhachHang = "KhachHangPolicy";
+        public const string PolicyHoSoNoiBo = "HoSoNoiBoPolicy";
+        public const string PolicyDoiTacB2B = "DoiTacB2BPolicy";
         public const string PolicyThanhToan = "ThanhToanPolicy";
         public const string PolicyBaoCao = "BaoCaoPolicy";
         public const string PolicyXemAnhKyc = "XemAnhKycPolicy";
@@ -84,6 +86,14 @@ namespace HotelManager.Helpers
 
         public const decimal TyLePhiPhucVuNhaHang = 0.05m; // 5% phí phục vụ
         public const decimal TyLeThueVAT = 0.10m;          // 10% thuế VAT
+
+        // Các loại dịch vụ nội bộ phòng/khách sạn KHÔNG hiển thị trong Thực đơn Nhà hàng & Gọi món
+        public static readonly string[] LoaiDichVuKhongPhaiNhaHang =
+        {
+            "Minibar",
+            "Đền bù",
+            "Phụ thu"
+        };
 
         // =========================================================================
         // 5. HÀM ĐIỀU HƯỚNG TRANG CHỦ MẶC ĐỊNH THEO VAI TRÒ
@@ -128,6 +138,85 @@ namespace HotelManager.Helpers
                 "Vàng" => 0.05m,
                 "Kim cương" => 0.10m,
                 _ => 0m
+            };
+        }
+
+        // =========================================================================
+        // 7. CHÍNH SÁCH PHỤ THU CHECK-IN SỚM / CHECK-OUT TRỄ (UC_04 TIỀN SẢNH)
+        // =========================================================================
+        public const string MaDichVuPhuThuCheckInSom = "PT_CI_SOM";
+        public const string MaDichVuPhuThuCheckOutTre = "PT_CO_TRE";
+        public const int GioCheckInChuan = 14;   // 14:00
+        public const int GioCheckOutChuan = 12;  // 12:00
+
+        /// <summary>
+        /// Tính tỷ lệ phần trăm phụ thu Check-in sớm theo khung giờ tiêu chuẩn khách sạn:
+        /// Trước 06:00: 100% | 06:00 - trước 09:00: 50% | 09:00 - trước 14:00: 30% | Từ 14:00: 0%.
+        /// </summary>
+        public static int TinhPhanTramPhuThuCheckInSom(DateTime thoiDiemCheckIn)
+        {
+            TimeSpan gio = thoiDiemCheckIn.TimeOfDay;
+            if (gio < TimeSpan.FromHours(6)) return 100;
+            if (gio < TimeSpan.FromHours(9)) return 50;
+            if (gio < TimeSpan.FromHours(GioCheckInChuan)) return 30;
+            return 0;
+        }
+
+        /// <summary>
+        /// Tính tỷ lệ phần trăm phụ thu Check-out trễ theo khung giờ tiêu chuẩn khách sạn (ân hạn 15 phút đến 12:15):
+        /// Đến 12:15: 0% | Sau 12:15 - 15:00: 30% | Sau 15:00 - 18:00: 50% | Sau 18:00: 100%.
+        /// </summary>
+        public static int TinhPhanTramPhuThuCheckOutTre(DateTime thoiDiemCheckOut, DateTime? ngayTraDuKien = null)
+        {
+            if (ngayTraDuKien.HasValue && thoiDiemCheckOut.Date < ngayTraDuKien.Value.Date)
+            {
+                return 0; // Trả phòng sớm hơn ngày dự kiến -> không phụ thu trễ giờ
+            }
+
+            TimeSpan gio = thoiDiemCheckOut.TimeOfDay;
+            if (gio <= new TimeSpan(GioCheckOutChuan, 15, 0)) return 0;
+            if (gio <= TimeSpan.FromHours(15)) return 30;
+            if (gio <= TimeSpan.FromHours(18)) return 50;
+            return 100;
+        }
+
+        public static int ChuanHoaPhanTramPhuThu(int phanTram)
+        {
+            return phanTram switch
+            {
+                30 => 30,
+                50 => 50,
+                100 => 100,
+                _ => 0
+            };
+        }
+
+        public static decimal TinhTienPhuThuGio(decimal donGiaPhong, int phanTram)
+        {
+            int pct = ChuanHoaPhanTramPhuThu(phanTram);
+            if (pct <= 0 || donGiaPhong <= 0) return 0m;
+            return Math.Round(donGiaPhong * pct / 100m, 0);
+        }
+
+        public static string MoTaMucPhuThuCheckInSom(int phanTram)
+        {
+            return ChuanHoaPhanTramPhuThu(phanTram) switch
+            {
+                100 => "Check-in sớm trước 06:00 (100% giá phòng)",
+                50 => "Check-in sớm 06:00 - 09:00 (50% giá phòng)",
+                30 => "Check-in sớm 09:00 - 14:00 (30% giá phòng)",
+                _ => "Nhận phòng đúng giờ / Miễn phí"
+            };
+        }
+
+        public static string MoTaMucPhuThuCheckOutTre(int phanTram)
+        {
+            return ChuanHoaPhanTramPhuThu(phanTram) switch
+            {
+                100 => "Check-out trễ sau 18:00 (100% giá phòng)",
+                50 => "Check-out trễ 15:00 - 18:00 (50% giá phòng)",
+                30 => "Check-out trễ 12:15 - 15:00 (30% giá phòng)",
+                _ => "Trả phòng đúng giờ / Miễn phí VIP"
             };
         }
     }

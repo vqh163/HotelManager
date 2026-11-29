@@ -59,8 +59,11 @@ namespace HotelManagement.Pages.NhaHang.NhaBep
 
             try
             {
-                // Truy vấn toàn bộ danh mục món ăn trực tiếp từ bảng DICH_VU trong SQL Server
-                var query = _context.DICH_VU.AsNoTracking().AsQueryable();
+                // Truy vấn danh sách món ăn nhà hàng từ bảng DICH_VU (đồng bộ 100% với GoiMon: loại trừ Minibar, Đền bù, Phụ thu)
+                var baseQuery = _context.DICH_VU.AsNoTracking()
+                    .Where(d => d.LoaiDichVu == null || !HangSoHeThong.LoaiDichVuKhongPhaiNhaHang.Contains(d.LoaiDichVu));
+
+                var query = baseQuery;
 
                 if (!string.IsNullOrWhiteSpace(TuKhoaTimKiem))
                 {
@@ -96,9 +99,9 @@ namespace HotelManagement.Pages.NhaHang.NhaBep
                     ConMon = d.ConMon
                 }).ToList();
 
-                // Thống kê tổng số món bằng LINQ
-                TongSoMon = await _context.DICH_VU.AsNoTracking().CountAsync();
-                DangBan = await _context.DICH_VU.AsNoTracking().CountAsync(d => d.ConMon);
+                // Thống kê tổng số món thực đơn nhà hàng bằng LINQ (đồng bộ bộ lọc)
+                TongSoMon = await baseQuery.CountAsync();
+                DangBan = await baseQuery.CountAsync(d => d.ConMon);
                 TamNgung = TongSoMon - DangBan;
 
                 return Page();
@@ -158,8 +161,10 @@ namespace HotelManagement.Pages.NhaHang.NhaBep
                 mon.ConMon = !mon.ConMon;
                 await _context.SaveChangesAsync();
 
-                var tongSo = await _context.DICH_VU.AsNoTracking().CountAsync();
-                var dangBan = await _context.DICH_VU.AsNoTracking().CountAsync(d => d.ConMon);
+                var baseCountQuery = _context.DICH_VU.AsNoTracking()
+                    .Where(d => d.LoaiDichVu == null || !HangSoHeThong.LoaiDichVuKhongPhaiNhaHang.Contains(d.LoaiDichVu));
+                var tongSo = await baseCountQuery.CountAsync();
+                var dangBan = await baseCountQuery.CountAsync(d => d.ConMon);
                 var tamNgung = tongSo - dangBan;
 
                 return new JsonResult(new { success = true, tongSoMon = tongSo, dangBan = dangBan, tamNgung = tamNgung });

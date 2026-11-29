@@ -49,6 +49,12 @@ namespace HotelManager.Pages.QuanLySoDoPhong
         [BindProperty]
         public string? MaGiaoDichNgoai { get; set; }
 
+        [BindProperty]
+        public int PhanTramPhuThuCheckOutTreChon { get; set; } = 0;
+
+        [BindProperty]
+        public string? LyDoPhuThuCheckOutTre { get; set; }
+
         // Dữ liệu hiển thị trên giao diện hóa đơn
         public DAT_PHONG DatPhong { get; set; } = new DAT_PHONG();
         public KHACH_HANG KhachHang { get; set; } = new KHACH_HANG();
@@ -58,6 +64,12 @@ namespace HotelManager.Pages.QuanLySoDoPhong
         public List<DongChiTietHoaDon> DanhSachChiTiet { get; set; } = new List<DongChiTietHoaDon>();
 
         public int SoDemO { get; set; }
+        public int SoDemTheoDon { get; set; }
+        public decimal DonGiaPhongHienTai { get; set; }
+        public decimal PhuThuCheckInSomHienTai { get; set; }
+        public decimal PhuThuCheckOutTreHienTai { get; set; }
+        public int PhanTramGoiYCheckOutTre { get; set; }
+        public decimal TienGoiYCheckOutTre { get; set; }
         public decimal TienPhong { get; set; }
         public decimal TienDichVu { get; set; }
         public decimal TienNhaHang { get; set; }
@@ -114,24 +126,27 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                     .FirstOrDefaultAsync(t => t.HOA_DONMaHoaDon == HoaDonDaChot.MaHoaDon);
             }
 
-            // 1. Tính tiền phòng theo số đêm thực tế: max(1, ngày trả thực tế - ngày nhận)
+            // 1. Tính tiền phòng theo số đêm thực tế hoặc số đêm đã gia hạn (chọn mức lớn hơn, tối thiểu 1 đêm)
             DateTime mocNhan = dp.NgayNhan ?? DateTime.Now;
             DateTime mocTra = (HoaDonDaChot?.NgayLap) ?? (dp.TrangThaiDatPhong == HangSoHeThong.DatPhongDaCheckOut && dp.NgayTra.HasValue ? dp.NgayTra.Value : DateTime.Now);
-            SoDemO = Math.Max(1, (mocTra.Date - mocNhan.Date).Days);
+            int soDemThucTe = Math.Max(1, (mocTra.Date - mocNhan.Date).Days);
+            SoDemTheoDon = Math.Max(1, chiTietPhong?.SoNgayO ?? (dp.NgayTra.HasValue ? (dp.NgayTra.Value.Date - mocNhan.Date).Days : 1));
+            SoDemO = Math.Max(soDemThucTe, SoDemTheoDon);
 
             decimal donGiaPhong = chiTietPhong?.DonGia ?? (Phong.GiaTheoNgay ?? 0m);
+            DonGiaPhongHienTai = donGiaPhong;
             TienPhong = donGiaPhong * SoDemO;
 
             DanhSachChiTiet.Add(new DongChiTietHoaDon
             {
                 HangMuc = "Tiền phòng",
-                MoTa = $"Phòng {Phong.SoPhong} ({Phong.LoaiPhong}) - Từ {mocNhan:dd/MM/yyyy} đến {mocTra:dd/MM/yyyy}",
+                MoTa = $"Phòng {Phong.SoPhong} ({Phong.LoaiPhong}) - Từ {mocNhan:dd/MM/yyyy} đến {(dp.NgayTra ?? mocTra):dd/MM/yyyy}",
                 SoLuong = SoDemO,
                 DonGia = donGiaPhong,
                 ThanhTien = TienPhong
             });
 
-            // 2. Tổng hợp các dịch vụ Minibar & Đền bù sự cố phát sinh trong kỳ lưu trú
+            // 2. Tổng hợp các dịch vụ Minibar, Phụ thu Check-in sớm/Check-out trễ & Đền bù sự cố phát sinh trong kỳ lưu trú
             var dsDichVuPhong = await _context.CHI_TIET_DICH_VU.AsNoTracking()
                 .Where(c => c.DAT_PHONGMaDatPhong == dp.MaDatPhong
                          || (string.IsNullOrEmpty(c.DAT_PHONGMaDatPhong)
@@ -145,6 +160,9 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 .ToDictionaryAsync(d => d.MaDichVu, d => d.TenDichVu ?? d.MaDichVu);
 
             TienDichVu = 0m;
+            PhuThuCheckInSomHienTai = 0m;
+            PhuThuCheckOutTreHienTai = 0m;
+
             foreach (var ct in dsDichVuPhong)
             {
                 decimal tt = ct.ThanhTien ?? ((ct.DonGia ?? 0m) * (ct.SoLuong ?? 1));
@@ -152,14 +170,27 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 string tenDv = (!string.IsNullOrEmpty(ct.DICH_VUMaDichVu) && tenDvDict.TryGetValue(ct.DICH_VUMaDichVu, out var name))
                     ? name : "Dịch vụ phòng / Minibar";
 
+                bool laPhuThuGio = ct.DICH_VUMaDichVu == HangSoHeThong.MaDichVuPhuThuCheckInSom
+                                || ct.DICH_VUMaDichVu == HangSoHeThong.MaDichVuPhuThuCheckOutTre;
+                if (ct.DICH_VUMaDichVu == HangSoHeThong.MaDichVuPhuThuCheckInSom) PhuThuCheckInSomHienTai += tt;
+                if (ct.DICH_VUMaDichVu == HangSoHeThong.MaDichVuPhuThuCheckOutTre) PhuThuCheckOutTreHienTai += tt;
+
                 DanhSachChiTiet.Add(new DongChiTietHoaDon
                 {
-                    HangMuc = "Dịch vụ / Minibar",
+                    HangMuc = laPhuThuGio ? "Phụ thu giờ" : "Dịch vụ / Minibar",
                     MoTa = tenDv,
                     SoLuong = ct.SoLuong ?? 1,
                     DonGia = ct.DonGia ?? tt,
                     ThanhTien = tt
                 });
+            }
+
+            // Gợi ý Phụ thu Check-out trễ theo đồng hồ hệ thống tại thời điểm thanh toán
+            PhanTramGoiYCheckOutTre = HangSoHeThong.TinhPhanTramPhuThuCheckOutTre(DateTime.Now, dp.NgayTra);
+            TienGoiYCheckOutTre = HangSoHeThong.TinhTienPhuThuGio(donGiaPhong, PhanTramGoiYCheckOutTre);
+            if (PhuThuCheckOutTreHienTai == 0 && PhanTramGoiYCheckOutTre > 0)
+            {
+                PhanTramPhuThuCheckOutTreChon = PhanTramGoiYCheckOutTre;
             }
 
             // 3. Tổng hợp các hóa đơn Nhà hàng ghi nợ về phòng (đã bao gồm phí phục vụ + VAT)
@@ -216,6 +247,112 @@ namespace HotelManager.Pages.QuanLySoDoPhong
             MaDatPhong = maDatPhong;
             var err = await TaiDuLieuHoaDonAsync(maDatPhong);
             return err ?? Page();
+        }
+
+        // Cập nhật / Áp dụng hoặc Miễn Phụ thu Check-out trễ ngay trên màn hình Hóa đơn trước khi chốt thanh toán
+        public async Task<IActionResult> OnPostCapNhatPhuThuCheckOutTreAsync()
+        {
+            if (!LaLeTanHoacQuanLy) return Forbid();
+            if (string.IsNullOrWhiteSpace(MaDatPhong)) return RedirectToPage("/QuanLySoDoPhong/SoDoPhong");
+
+            try
+            {
+                var datPhongDb = await _context.DAT_PHONG.AsNoTracking().FirstOrDefaultAsync(d => d.MaDatPhong == MaDatPhong);
+                if (datPhongDb == null || datPhongDb.TrangThaiDatPhong != HangSoHeThong.DatPhongDangO)
+                {
+                    ThongBaoLoi = "Chỉ có thể cập nhật phụ thu Check-out trễ khi đơn phòng đang ở và chưa chốt hóa đơn!";
+                    return RedirectToPage(new { maDatPhong = MaDatPhong });
+                }
+
+                bool daChot = await _context.HOA_DON.AsNoTracking().AnyAsync(h => h.DAT_PHONGMaDatPhong == MaDatPhong);
+                if (daChot)
+                {
+                    ThongBaoLoi = "Hóa đơn này đã chốt thanh toán trước đó!";
+                    return RedirectToPage(new { maDatPhong = MaDatPhong });
+                }
+
+                var chiTietPhong = await _context.CHI_TIET_DAT_PHONG.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.DAT_PHONGMaDatPhong == MaDatPhong);
+                var phongDb = chiTietPhong != null
+                    ? await _context.PHONG.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhong == chiTietPhong.PHONGMaPhong)
+                    : null;
+
+                decimal donGiaPhong = chiTietPhong?.DonGia ?? (phongDb?.GiaTheoNgay ?? 0m);
+                int pct = HangSoHeThong.ChuanHoaPhanTramPhuThu(PhanTramPhuThuCheckOutTreChon);
+                decimal soTien = HangSoHeThong.TinhTienPhuThuGio(donGiaPhong, pct);
+
+                // Xóa bản ghi phụ thu Check-out trễ cũ (nếu có) để tránh cộng dồn trùng
+                var cu = await _context.CHI_TIET_DICH_VU
+                    .Where(c => c.DAT_PHONGMaDatPhong == MaDatPhong && c.DICH_VUMaDichVu == HangSoHeThong.MaDichVuPhuThuCheckOutTre)
+                    .ToListAsync();
+                if (cu.Any())
+                {
+                    _context.CHI_TIET_DICH_VU.RemoveRange(cu);
+                }
+
+                DateTime now = DateTime.Now;
+                if (pct > 0 && soTien > 0)
+                {
+                    var dv = await _context.DICH_VU.FirstOrDefaultAsync(d => d.MaDichVu == HangSoHeThong.MaDichVuPhuThuCheckOutTre);
+                    if (dv == null)
+                    {
+                        dv = new DICH_VU
+                        {
+                            MaDichVu = HangSoHeThong.MaDichVuPhuThuCheckOutTre,
+                            TenDichVu = "Phụ thu Check-out trễ",
+                            LoaiDichVu = "Phụ thu",
+                            DonGia = 0m,
+                            DonViTinh = "Lần",
+                            ConMon = true
+                        };
+                        _context.DICH_VU.Add(dv);
+                        await _context.SaveChangesAsync();
+                    }
+
+                    _context.CHI_TIET_DICH_VU.Add(new CHI_TIET_DICH_VU
+                    {
+                        MaChiTietDichVu = BaoMatHelper.SinhMaNgauNhien("DV"),
+                        DICH_VUMaDichVu = dv.MaDichVu,
+                        DAT_PHONGMaDatPhong = MaDatPhong,
+                        PHONGMaPhong = phongDb?.MaPhong,
+                        KHACH_HANGMaKH = datPhongDb.KHACH_HANGMaKH,
+                        SoLuong = 1,
+                        DonGia = soTien,
+                        ThanhTien = soTien,
+                        ThoiGianSuDung = now
+                    });
+                }
+
+                string chiTietLog = pct > 0
+                    ? $"Áp dụng Phụ thu Check-out trễ {pct}% ({soTien:N0}đ) tại Hóa đơn Check-out phòng {phongDb?.SoPhong} (Đơn {MaDatPhong})."
+                    : $"Miễn/Gỡ Phụ thu Check-out trễ (0đ) tại Hóa đơn Check-out phòng {phongDb?.SoPhong} (Đơn {MaDatPhong}).";
+                if (!string.IsNullOrWhiteSpace(LyDoPhuThuCheckOutTre))
+                {
+                    chiTietLog += $" Lý do: {LyDoPhuThuCheckOutTre.Trim()}";
+                }
+
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("LG"),
+                    TenDangNhap = User.Identity?.Name ?? "Lễ tân",
+                    HanhDong = pct > 0 ? "Phụ thu Check-out trễ" : "Miễn Phụ thu Check-out trễ",
+                    ChiTiet = chiTietLog.Length > 255 ? chiTietLog.Substring(0, 255) : chiTietLog,
+                    ThoiGian = now
+                });
+
+                await _context.SaveChangesAsync();
+
+                ThongBao = pct > 0
+                    ? $"Đã áp dụng Phụ thu Check-out trễ {pct}% ({soTien:N0}đ) và tự động tính lại tổng hóa đơn!"
+                    : "Đã gỡ/miễn Phụ thu Check-out trễ (0đ) và tính lại tổng hóa đơn!";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi cập nhật phụ thu Check-out trễ cho đơn {MaDP}", MaDatPhong);
+                ThongBaoLoi = $"Lỗi khi cập nhật phụ thu Check-out trễ: {ex.Message}";
+            }
+
+            return RedirectToPage(new { maDatPhong = MaDatPhong });
         }
 
         // Xác nhận thu tiền & chốt hóa đơn Check-out trong 1 Transaction duy nhất

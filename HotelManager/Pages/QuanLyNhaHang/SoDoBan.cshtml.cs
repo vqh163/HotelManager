@@ -42,12 +42,22 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         // Chỉ bằng true khi tài khoản có vai trò Quản lý / Giám đốc (ẩn nút Thêm/Sửa/Xóa bàn với Phục vụ)
         public bool LaQuanLy { get; set; } = false;
 
+        // Thu ngân Nhà hàng chỉ xem Sơ đồ bàn để kiểm tra bàn trống đón khách, không tạo order hay thao tác bàn của Phục vụ
+        public bool ChiXemSoDo { get; set; } = false;
+
         public List<BanNhaHangViewModel> DanhSachBan { get; set; } = new List<BanNhaHangViewModel>();
         public List<BanNhaHangViewModel> TatCaBan { get; set; } = new List<BanNhaHangViewModel>();
 
         private bool KiemTraLaQuanLy()
         {
             return User.IsInRole(HangSoHeThong.VaiTroQuanLy) || User.IsInRole(HangSoHeThong.VaiTroGiamDoc);
+        }
+
+        private bool KiemTraChiXemSoDo()
+        {
+            return !KiemTraLaQuanLy()
+                   && !User.IsInRole(HangSoHeThong.VaiTroPhucVu)
+                   && User.IsInRole(HangSoHeThong.VaiTroThuNgan);
         }
 
         // Hỗ trợ kiểm tra hóa đơn có gắn mã bàn cần tìm hay không (bao gồm cả trường hợp gộp bàn "B01,B02")
@@ -65,6 +75,7 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         public async Task<IActionResult> OnGetAsync()
         {
             LaQuanLy = KiemTraLaQuanLy();
+            ChiXemSoDo = KiemTraChiXemSoDo();
 
             try
             {
@@ -144,6 +155,11 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         // Xác nhận bàn đã dọn dẹp xong -> chuyển về Trống
         public async Task<IActionResult> OnPostXacNhanSachAsync(string maBan)
         {
+            if (KiemTraChiXemSoDo())
+            {
+                TempData["ErrorMessage"] = "Tài khoản Thu ngân chỉ có quyền xem sơ đồ bàn!";
+                return RedirectToPage();
+            }
             try
             {
                 var ban = await _context.BAN_NHA_HANG.FirstOrDefaultAsync(b => b.MaBan == maBan);
@@ -241,6 +257,11 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         // Chuyển bàn đang phục vụ sang một bàn trống khác (thuần LINQ + Transaction)
         public async Task<IActionResult> OnPostChuyenBanAsync(string maBanCu, string maBanMoi)
         {
+            if (KiemTraChiXemSoDo())
+            {
+                TempData["ErrorMessage"] = "Tài khoản Thu ngân chỉ có quyền xem sơ đồ bàn!";
+                return RedirectToPage();
+            }
             if (string.IsNullOrWhiteSpace(maBanCu) || string.IsNullOrWhiteSpace(maBanMoi) || maBanCu.Trim() == maBanMoi.Trim())
             {
                 TempData["ErrorMessage"] = "Vui lòng chọn bàn đích hợp lệ để chuyển!";

@@ -137,7 +137,7 @@
                 @foreach (var mon in Model.DanhSachMonAn)
                 {
                     <div class="col-lg-3 col-md-4 col-sm-6">
-                        <div class="card card-monan h-100" onclick="@(mon.HetMon ? "" : $"addToCart('{mon.MaDichVu}', '{mon.TenDichVu.Replace("'", "\\'")}', {mon.DonGia}, {(!string.IsNullOrEmpty(mon.CanhBaoDiUng)).ToString().ToLower()})")">
+                        <div class="card card-monan h-100" onclick="@(mon.HetMon ? "" : $"addToCart('{mon.MaDichVu}', '{mon.TenDichVu.Replace("'", "\\'")}', {mon.DonGia}, '{(mon.CanhBaoDiUng ?? string.Empty).Replace("\\", "\\\\").Replace("'", "\\'")}')")">
 
                             @if (mon.HetMon)
                             {
@@ -183,6 +183,10 @@
                     <span>Tạm tính</span>
                     <span id="tamTinh">0 VND</span>
                 </div>
+                <div class="d-flex justify-content-between mb-2 text-muted small">
+                    <span>Phí phục vụ (5%)</span>
+                    <span id="phiPhucVu">0 VND</span>
+                </div>
                 <div class="d-flex justify-content-between mb-3 text-muted small border-bottom pb-2">
                     <span>VAT (10%)</span>
                     <span id="vat">0 VND</span>
@@ -214,12 +218,16 @@
 <script>
     let cart = [];
 
-    function addToCart(maDichVu, tenDichVu, donGia, coDiUng) {
+    function escapeHtmlCart(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function addToCart(maDichVu, tenDichVu, donGia, canhBaoDiUng) {
         let existingItem = cart.find(x => x.maDichVu === maDichVu);
         if (existingItem) {
             existingItem.soLuong++;
         } else {
-            cart.push({ maDichVu: maDichVu, tenDichVu: tenDichVu, donGia: donGia, soLuong: 1, ghiChu: '', coDiUng: coDiUng });
+            cart.push({ maDichVu: maDichVu, tenDichVu: tenDichVu, donGia: donGia, soLuong: 1, ghiChu: '', canhBaoDiUng: canhBaoDiUng || '' });
         }
         renderCart();
     }
@@ -255,7 +263,7 @@
                 totalItems += item.soLuong;
                 tamTinhVal += (item.soLuong * item.donGia);
 
-                let diUngHtml = item.coDiUng ? `<div class="small text-danger opacity-75 mb-2" style="font-size: 0.75rem; background-color: #fff5f5; padding: 4px; border-radius: 4px;"><i class="bi bi-exclamation-triangle"></i> Lưu ý dị ứng.</div>` : '';
+                let diUngHtml = item.canhBaoDiUng ? `<div class="small text-danger mb-2" style="font-size: 0.75rem; background-color: #fff5f5; padding: 4px 8px; border-radius: 6px; border: 1px solid #fecaca;"><i class="bi bi-exclamation-triangle-fill me-1"></i> Dị ứng: <strong>${escapeHtmlCart(item.canhBaoDiUng)}</strong></div>` : '';
 
                 let itemHtml = `
                             <div class="card border-0 border-bottom mb-3 pb-3 bg-transparent rounded-0">
@@ -279,11 +287,13 @@
         }
 
         document.getElementById("cartCount").innerText = `${totalItems} món`;
-        let vatVal = tamTinhVal * 0.1;
+        let phiPhucVuVal = Math.round(tamTinhVal * 0.05);
+        let vatVal = Math.round(tamTinhVal * 0.10);
 
         document.getElementById("tamTinh").innerText = tamTinhVal.toLocaleString('vi-VN') + " VND";
+        document.getElementById("phiPhucVu").innerText = phiPhucVuVal.toLocaleString('vi-VN') + " VND";
         document.getElementById("vat").innerText = vatVal.toLocaleString('vi-VN') + " VND";
-        document.getElementById("tongCong").innerText = (tamTinhVal + vatVal).toLocaleString('vi-VN') + " VND";
+        document.getElementById("tongCong").innerText = (tamTinhVal + phiPhucVuVal + vatVal).toLocaleString('vi-VN') + " VND";
     }
 
     function prepareOrderData() {

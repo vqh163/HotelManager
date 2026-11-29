@@ -112,6 +112,10 @@ builder.Services.AddAuthorizationBuilder()
         policy.RequireRole(HangSoHeThong.VaiTroBuongPhong, HangSoHeThong.VaiTroBuongPhongCu, HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicyKhachHang, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroKhachHang))
+    .AddPolicy(HangSoHeThong.PolicyHoSoNoiBo, policy =>
+        policy.RequireRole(HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroSales, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
+    .AddPolicy(HangSoHeThong.PolicyDoiTacB2B, policy =>
+        policy.RequireRole(HangSoHeThong.VaiTroSales, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroKeToan))
     .AddPolicy(HangSoHeThong.PolicyThanhToan, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroKeToan, HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicyBaoCao, policy =>
@@ -138,7 +142,14 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/ThanhToanKhachHang");
     options.Conventions.AuthorizeFolder("/QuanLyBaoCaoThongKe", HangSoHeThong.PolicyBaoCao);
     options.Conventions.AuthorizeFolder("/QuanLyLichCaNhan", HangSoHeThong.PolicyNoiBo);
-    options.Conventions.AuthorizeFolder("/QuanLyHoSo", HangSoHeThong.PolicyKhachHang);
+    // Phân quyền chi tiết cho thư mục Quản lý Hồ sơ Khách hàng & Đối tác (UC_05)
+    options.Conventions.AuthorizePage("/QuanLyHoSo/HoSoKhachHang", HangSoHeThong.PolicyKhachHang);
+    options.Conventions.AuthorizePage("/QuanLyHoSo/DanhGiaKhieuNai", HangSoHeThong.PolicyKhachHang);
+    options.Conventions.AuthorizePage("/QuanLyHoSo/QuanLyKhachHang", HangSoHeThong.PolicyHoSoNoiBo);
+    options.Conventions.AuthorizePage("/QuanLyHoSo/QuanLyDanhGiaKhieuNai", HangSoHeThong.PolicyHoSoNoiBo);
+    options.Conventions.AuthorizePage("/QuanLyHoSo/ChatHoTro", HangSoHeThong.PolicyHoSoNoiBo);
+    options.Conventions.AuthorizePage("/QuanLyHoSo/QuanLyDoiTacB2B", HangSoHeThong.PolicyDoiTacB2B);
+    options.Conventions.AllowAnonymousToPage("/QuanLyHoSo/ChatKhachHangApi");
     options.Conventions.AuthorizeFolder("/QuanLyTienSanh", HangSoHeThong.PolicyTienSanh);
     options.Conventions.AuthorizeFolder("/QuanLySuCo", HangSoHeThong.PolicySuCo);
 
@@ -148,10 +159,13 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizePage("/QuanLySoDoPhong/SuaPhong", HangSoHeThong.PolicyQuanLyCap);
     options.Conventions.AuthorizePage("/QuanLySoDoPhong/CapNhatTrangThai", HangSoHeThong.PolicyBuongPhong);
     options.Conventions.AuthorizePage("/QuanLySoDoPhong/SoDoPhong", HangSoHeThong.PolicySoDoPhong);
-    options.Conventions.AuthorizePage("/QuanLySoDoPhong/DatPhong");
+    // Cho phép khách vãng lai xem chi tiết phòng; việc xác nhận đặt phòng (POST) vẫn bắt buộc đăng nhập
+    options.Conventions.AllowAnonymousToPage("/QuanLySoDoPhong/DatPhong");
     options.Conventions.AuthorizePage("/QuanLySoDoPhong/LichSuDatPhong");
     options.Conventions.AuthorizePage("/QuanLySoDoPhong/XacNhanDatPhong");
     options.Conventions.AuthorizePage("/QuanLySoDoPhong/HoaDonCheckout");
+    options.Conventions.AuthorizePage("/Auth/CaiDatTaiKhoan");
+    options.Conventions.AuthorizePage("/Shared/ThongBaoApi");
     options.Conventions.AllowAnonymousToPage("/QuanLySoDoPhong/TimPhong");
 });
 
@@ -369,6 +383,36 @@ static void DongBoDuLieuCuVaoCSDL(WebApplication app)
                     hd.TrangThaiThanhToan = HangSoHeThong.HoaDonNHChoThanhToan;
                 else
                     hd.TrangThaiThanhToan = HangSoHeThong.HoaDonNHDangPhucVu;
+            }
+            db.SaveChanges();
+        }
+
+        // G. Tự động khởi tạo Thực đơn Nhà hàng mẫu (đầy đủ 4 nhóm Khai vị / Món chính / Tráng miệng / Đồ uống)
+        // nếu bảng DICH_VU chưa có món ăn nhà hàng nào (chỉ có Minibar/Phụ thu)
+        bool daCoMonNhaHang = db.DICH_VU.AsNoTracking()
+            .Any(d => d.LoaiDichVu == null || !HangSoHeThong.LoaiDichVuKhongPhaiNhaHang.Contains(d.LoaiDichVu));
+        if (!daCoMonNhaHang)
+        {
+            var thucDonMau = new[]
+            {
+                new DICH_VU { MaDichVu = "MN_KV01", TenDichVu = "Salad Cá Hồi Sốt Chanh Dây", LoaiDichVu = "Khai vị", DonGia = 145000m, DonViTinh = "Phần", MoTa = "Cá hồi Na Uy áp chảo, rau mầm hữu cơ, sốt chanh dây tươi.", CanhBaoDiUng = "Hải sản (Cá hồi)", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_KV02", TenDichVu = "Súp Bí Đỏ Kem Tươi & Bánh Mì Bơ Tỏi", LoaiDichVu = "Khai vị", DonGia = 95000m, DonViTinh = "Phần", MoTa = "Bí đỏ nghiền mịn nấu cùng kem tươi béo nhẹ, kèm bánh mì nướng.", CanhBaoDiUng = "Sữa, Gluten", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1547592166-23ac45744acd?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_MC01", TenDichVu = "Bò Bít Tết Úc Sốt Tiêu Đen", LoaiDichVu = "Món chính", DonGia = 380000m, DonViTinh = "Phần", MoTa = "Thăn nội bò Úc 250g nướng vừa chín tới, khoai tây nghiền & măng tây.", CanhBaoDiUng = "Sữa (Bơ)", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1558030006-450675393462?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_MC02", TenDichVu = "Cơm Chiên Hải Sản Hoàng Gia", LoaiDichVu = "Món chính", DonGia = 185000m, DonViTinh = "Phần", MoTa = "Tôm sú, mực ống, trứng gà ta chiên giòn thơm lừng kiểu Á.", CanhBaoDiUng = "Hải sản có vỏ, Trứng", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_MC03", TenDichVu = "Mì Ý Hải Sản Sốt Kem Nấm Truffle", LoaiDichVu = "Món chính", DonGia = 240000m, DonViTinh = "Phần", MoTa = "Mì Spaghetti al dente hòa quyện sốt kem nấm Truffle & tôm mực tươi.", CanhBaoDiUng = "Hải sản, Sữa, Gluten", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_MC04", TenDichVu = "Phở Bò Wagyu Đặc Biệt Grand Horizon", LoaiDichVu = "Món chính", DonGia = 165000m, DonViTinh = "Tô", MoTa = "Nước dùng ninh xương 24 giờ, thịt bò Wagyu mềm tan & rau thơm.", CanhBaoDiUng = "", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_TM01", TenDichVu = "Bánh Tiramisu Ý Cổ Điển", LoaiDichVu = "Tráng miệng", DonGia = 110000m, DonViTinh = "Phần", MoTa = "Phô mai Mascarpone, cà phê Espresso nguyên chất và bột cacao đắng.", CanhBaoDiUng = "Sữa, Trứng, Gluten", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_TM02", TenDichVu = "Panna Cotta Dâu Tây Tươi", LoaiDichVu = "Tráng miệng", DonGia = 85000m, DonViTinh = "Phần", MoTa = "Kem sữa tươi thanh mát phủ mứt dâu tây Đà Lạt.", CanhBaoDiUng = "Sữa", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_DU01", TenDichVu = "Nước Ép Cam Tươi Nguyên Chất", LoaiDichVu = "Đồ uống", DonGia = 65000m, DonViTinh = "Ly", MoTa = "Cam tươi ép nguyên chất 100%, không đường hóa học.", CanhBaoDiUng = "", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400&q=80" },
+                new DICH_VU { MaDichVu = "MN_DU02", TenDichVu = "Cà Phê Cappuccino Ý", LoaiDichVu = "Đồ uống", DonGia = 75000m, DonViTinh = "Tách", MoTa = "Hạt Arabica rang mộc kết hợp bọt sữa tươi đánh mịn.", CanhBaoDiUng = "Sữa", ConMon = true, HinhAnh = "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=400&q=80" }
+            };
+
+            foreach (var mon in thucDonMau)
+            {
+                if (!db.DICH_VU.Any(d => d.MaDichVu == mon.MaDichVu))
+                {
+                    db.DICH_VU.Add(mon);
+                }
             }
             db.SaveChanges();
         }

@@ -37,6 +37,13 @@ namespace HotelManager.Data
         public DbSet<PHIEU_NHAP_XUAT_KHO> PHIEU_NHAP_XUAT_KHO { get; set; } = default!;
         public DbSet<BIEN_BAN_KIEM_KE> BIEN_BAN_KIEM_KE { get; set; } = default!;
         public DbSet<BAO_CAO_DOANH_THU> BAO_CAO_DOANH_THU { get; set; } = default!;
+        public DbSet<DO_THAT_LAC> DO_THAT_LAC { get; set; } = default!;
+        public DbSet<DANH_GIA_KHIEU_NAI> DANH_GIA_KHIEU_NAI { get; set; } = default!;
+        public DbSet<TIN_NHAN_HO_TRO> TIN_NHAN_HO_TRO { get; set; } = default!;
+        public DbSet<GIAO_DICH_CONG_NO_B2B> GIAO_DICH_CONG_NO_B2B { get; set; } = default!;
+        public DbSet<SUAT_AN_SANG> SUAT_AN_SANG { get; set; } = default!;
+        public DbSet<NHAT_KY_CA_TRUC> NHAT_KY_CA_TRUC { get; set; } = default!;
+        public DbSet<YEU_CAU_HO_TRO_NOI_BO> YEU_CAU_HO_TRO_NOI_BO { get; set; } = default!;
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -74,6 +81,27 @@ namespace HotelManager.Data
 
             modelBuilder.Entity<LICH_LAM_VIEC>()
                 .HasIndex(l => l.NHAN_VIENMaNV);
+
+            modelBuilder.Entity<DO_THAT_LAC>()
+                .HasIndex(d => new { d.TrangThai, d.ThoiGianPhatHien });
+
+            modelBuilder.Entity<DANH_GIA_KHIEU_NAI>()
+                .HasIndex(d => new { d.LoaiPhanHoi, d.TrangThai, d.ThoiGianTao });
+
+            modelBuilder.Entity<TIN_NHAN_HO_TRO>()
+                .HasIndex(t => new { t.MaPhienChat, t.ThoiGianGui });
+
+            modelBuilder.Entity<GIAO_DICH_CONG_NO_B2B>()
+                .HasIndex(g => new { g.DOI_TACMaDoiTac, g.ThoiGianGiaoDich });
+
+            modelBuilder.Entity<SUAT_AN_SANG>()
+                .HasIndex(s => new { s.NgayAn, s.DAT_PHONGMaDatPhong });
+
+            modelBuilder.Entity<NHAT_KY_CA_TRUC>()
+                .HasIndex(n => new { n.NgayTruc, n.BoPhan });
+
+            modelBuilder.Entity<YEU_CAU_HO_TRO_NOI_BO>()
+                .HasIndex(y => new { y.BoPhanNhan, y.TrangThai, y.ThoiGianTao });
 
             // =========================================================================
             // 2. NẠP SẴN DANH SÁCH CHỨC VỤ CHUẨN VÀO BẢNG CHUC_VU

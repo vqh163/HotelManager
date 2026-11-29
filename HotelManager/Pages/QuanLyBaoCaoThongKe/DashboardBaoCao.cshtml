@@ -419,7 +419,7 @@
 
                 <div class="pl-row mt-2">
                     <span>2. Tổng chi phí vận hành kỳ</span>
-                    <span class="fw-bold text-danger">-@Model.TongChiPhiKy.ToString("N0") ₫</span>
+                    <span class="fw-bold text-danger">@(Model.TongChiPhiKy > 0 ? "-" : "")@Model.TongChiPhiKy.ToString("N0") ₫</span>
                 </div>
                 <div class="pl-row ps-3 text-muted">
                     <span>↳ Hoa hồng đối tác B2B (tự động)</span>
@@ -614,19 +614,19 @@
                         {
                             label: 'Doanh thu phát sinh (₫)',
                             data: revSeries,
-                            backgroundColor: 'rgba(24, 154, 180, 0.72)',
-                            borderRadius: 4,
+                            backgroundColor: 'rgba(29, 78, 216, 0.80)',
+                            borderRadius: 6,
                             maxBarThickness: 22
                         },
                         {
                             type: 'line',
                             label: 'Dòng tiền thực thu (₫)',
                             data: cashSeries,
-                            borderColor: '#157347',
-                            backgroundColor: '#157347',
-                            borderWidth: 2,
+                            borderColor: '#d49b1a',
+                            backgroundColor: '#f4be37',
+                            borderWidth: 2.5,
                             tension: 0.25,
-                            pointRadius: 2.5
+                            pointRadius: 3
                         }
                     ]
                 },
@@ -663,7 +663,7 @@
                     labels: hasData ? ['Tiền phòng', 'Dịch vụ', 'Nhà hàng'] : ['Chưa có doanh thu'],
                     datasets: [{
                         data: hasData ? [roomRev, svcRev, fbRev] : [1],
-                        backgroundColor: hasData ? ['#189ab4', '#f59e0b', '#10b981'] : ['#e2e8f0'],
+                        backgroundColor: hasData ? ['#1d4ed8', '#f4be37', '#059669'] : ['#cbd5e1'],
                         borderWidth: 0
                     }]
                 },

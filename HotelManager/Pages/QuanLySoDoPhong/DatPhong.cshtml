@@ -216,21 +216,24 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 
-    <script>
-        // Làm nổi bật viền vàng các ô thông tin cá nhân đang bị trống khi khách đã đăng nhập để nhắc khách cập nhật
-        document.addEventListener("DOMContentLoaded", function () {
-            const fields = ["txtHoTenKhach", "txtCCCDKhach", "txtSDTKhach", "txtEmailKhach"];
-            fields.forEach(function (id) {
-                const el = document.getElementById(id);
-                if (el && el.value.trim() === "") {
-                    el.classList.add("border-warning", "bg-warning-subtle");
-                    el.addEventListener("input", function () {
-                        if (this.value.trim() !== "") {
-                            this.classList.remove("border-warning", "bg-warning-subtle");
-                        }
-                    });
-                }
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        <script>
+            // Làm nổi bật viền vàng các ô thông tin cá nhân đang bị trống khi khách đã đăng nhập để nhắc khách cập nhật
+            document.addEventListener("DOMContentLoaded", function () {
+                const fields = ["txtHoTenKhach", "txtCCCDKhach", "txtSDTKhach", "txtEmailKhach"];
+                fields.forEach(function (id) {
+                    const el = document.getElementById(id);
+                    if (el && el.value.trim() === "") {
+                        el.classList.add("border-warning", "bg-warning-subtle");
+                        el.addEventListener("input", function () {
+                            if (this.value.trim() !== "") {
+                                this.classList.remove("border-warning", "bg-warning-subtle");
+                            }
+                        });
+                    }
+                });
             });
-        });
-    </script>
+        </script>
+    }
 }

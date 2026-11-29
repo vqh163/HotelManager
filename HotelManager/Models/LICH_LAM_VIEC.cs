@@ -42,5 +42,12 @@ namespace HotelManager.Models
         // Chức vụ / bộ phận tại thời điểm phân công ca
         [Column(TypeName = "nvarchar(100)")]
         public string? ChucVu { get; set; }
+
+        // Thời gian chấm công thực tế trên Web (tách biệt với giờ ca dự kiến GioCheckIn / GioCheckOut)
+        [Column(TypeName = "datetime")]
+        public DateTime? ThoiGianCheckInThucTe { get; set; }
+
+        [Column(TypeName = "datetime")]
+        public DateTime? ThoiGianCheckOutThucTe { get; set; }
     }
 }
