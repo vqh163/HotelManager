@@ -1,0 +1,313 @@
+@page
+@model HotelManager.Pages.QuanLyHoSo.ChatHoTroModel
+@{
+    ViewData["Title"] = "Chat Hỗ Trợ Trực Tuyến";
+}
+
+<style>
+    .chat-session-item {
+        cursor: pointer;
+        transition: background-color 0.15s;
+    }
+    .chat-session-item:hover {
+        background-color: #f1f5f9;
+    }
+    .chat-session-item.active {
+        background-color: #e0f2fe;
+        border-left: 4px solid #0d6efd !important;
+    }
+    .chat-messages-box {
+        height: 460px;
+        overflow-y: auto;
+        background: #f8fafc;
+    }
+    .chat-bubble {
+        max-width: 75%;
+        border-radius: 16px;
+        padding: 10px 14px;
+        word-wrap: break-word;
+    }
+    .chat-bubble-customer {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        color: #1e293b;
+        border-bottom-left-radius: 4px;
+    }
+    .chat-bubble-staff {
+        background: #0d6efd;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+</style>
+
+<div class="container-fluid py-4 bg-light min-vh-100">
+    @Html.AntiForgeryToken()
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">
+                <i class="bi bi-chat-dots-fill me-2"></i>TRUNG TÂM CHAT HỖ TRỢ TRỰC TUYẾN
+            </h3>
+            <p class="text-muted small mb-0">
+                Nhân sự trực: <strong>@Model.TenNhanVienHienTai</strong> (@Model.VaiTroHienTai) &bull; Tự động đồng bộ tin nhắn mới mỗi 3 giây
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-page="/QuanLyHoSo/QuanLyDanhGiaKhieuNai" class="btn btn-outline-warning text-dark fw-bold btn-sm">
+                <i class="bi bi-star-half me-1"></i> Đánh giá & Khiếu nại
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- CỘT TRÁI: DANH SÁCH HỘI THOẠI KHÁCH HÀNG -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-header bg-white border-bottom p-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="txtTimPhienChat" class="form-control bg-light border-start-0"
+                               placeholder="Tìm theo tên hoặc SĐT khách..." oninput="filterChatSessions()" />
+                    </div>
+                </div>
+                <div class="list-group list-group-flush" id="chatSessionsList" style="max-height: 580px; overflow-y: auto;">
+                    <div class="text-center py-5 text-muted small">
+                        <i class="bi bi-chat-square-text fs-2 d-block mb-2"></i>
+                        Đang tải danh sách hội thoại...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: KHUNG CHAT TRỰC TIẾP & THÔNG TIN HỒ SƠ KHÁCH -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <!-- Header phiên chat -->
+                <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0" id="lblChatKhachTen">Chọn một hội thoại để bắt đầu hỗ trợ</h6>
+                        <small class="text-muted" id="lblChatKhachInfo">Thông tin khách hàng / Hạng thành viên sẽ hiển thị tại đây</small>
+                    </div>
+                    <div id="boxBadgesKhach"></div>
+                </div>
+
+                <!-- Khung tin nhắn -->
+                <div class="card-body chat-messages-box p-4" id="staffChatMessages">
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-headset fs-1 d-block mb-2 text-primary opacity-50"></i>
+                        <p class="mb-0">Chưa chọn cuộc hội thoại nào.</p>
+                    </div>
+                </div>
+
+                <!-- Câu trả lời nhanh + Ô nhập tin nhắn -->
+                <div class="card-footer bg-white border-top p-3">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 small"
+                                onclick="chenMauTraLoi('Xin chào quý khách! Grand Horizon Hotel có thể hỗ trợ gì cho quý khách ạ?')">
+                            Chào khách
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 small"
+                                onclick="chenMauTraLoi('Giờ nhận phòng tiêu chuẩn là 14:00 và trả phòng là 12:00 ạ. Quý khách có thể đặt phòng trực tiếp tại mục Đặt phòng trên website.')">
+                            Giờ Check-in/out
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0 small"
+                                onclick="chenMauTraLoi('Cảm ơn quý khách đã phản hồi! Lễ tân đã ghi nhận và sẽ xử lý ngay cho quý khách ạ.')">
+                            Xác nhận xử lý
+                        </button>
+                    </div>
+
+                    <form id="formStaffSendChat" onsubmit="guiTraLoiKhach(event)" class="d-flex gap-2">
+                        <input type="text" id="txtStaffChatInput" class="form-control rounded-pill px-3"
+                               placeholder="Nhập tin nhắn trả lời khách hàng và nhấn Enter..." disabled />
+                        <button type="submit" id="btnStaffSendChat" class="btn btn-primary fw-bold rounded-pill px-4" disabled>
+                            <i class="bi bi-send-fill me-1"></i>Gửi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let activeSessionId = '@(Model.PhienChon ?? "")';
+        let cachedSessions = [];
+        let lastMsgCount = -1;
+
+        function escapeHtmlChat(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function getAntiForgeryToken() {
+            const el = document.querySelector('input[name="__RequestVerificationToken"]');
+            return el ? el.value : '';
+        }
+
+        async function loadSessionsList() {
+            try {
+                const res = await fetch('?handler=DanhSachPhien', { cache: 'no-store' });
+                const data = await res.json();
+                if (!data.success) return;
+                cachedSessions = data.sessions || [];
+                renderSessionsList();
+
+                if (!activeSessionId && cachedSessions.length > 0) {
+                    chonPhienChat(cachedSessions[0].maPhienChat);
+                }
+            } catch (e) { }
+        }
+
+        function renderSessionsList() {
+            const container = document.getElementById('chatSessionsList');
+            const kw = (document.getElementById('txtTimPhienChat').value || '').trim().toLowerCase();
+
+            const list = cachedSessions.filter(s =>
+                !kw ||
+                (s.tenKhachHang || '').toLowerCase().includes(kw) ||
+                (s.sdtKhachHang || '').toLowerCase().includes(kw) ||
+                (s.tinNhanCuoi || '').toLowerCase().includes(kw)
+            );
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-5 text-muted small">
+                    <i class="bi bi-chat-square-text fs-2 d-block mb-2"></i>Chưa có cuộc hội thoại nào từ khách hàng.
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(s => {
+                const isActive = s.maPhienChat === activeSessionId ? 'active' : '';
+                const unreadBadge = s.soTinChuaDoc > 0
+                    ? `<span class="badge bg-danger rounded-pill">${s.soTinChuaDoc}</span>` : '';
+                const vipBadge = s.hangThanhVien
+                    ? `<span class="badge bg-warning bg-opacity-25 text-dark ms-1" style="font-size:0.68rem;">${escapeHtmlChat(s.hangThanhVien)}</span>`
+                    : `<span class="badge bg-light text-muted border ms-1" style="font-size:0.68rem;">Vãng lai</span>`;
+                const blBadge = s.laBlacklist
+                    ? `<span class="badge bg-danger ms-1" style="font-size:0.65rem;">Blacklist</span>` : '';
+
+                return `
+                    <div class="list-group-item chat-session-item p-3 border-bottom ${isActive}" onclick="chonPhienChat('${escapeHtmlChat(s.maPhienChat)}')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div class="fw-bold text-dark text-truncate">
+                                ${escapeHtmlChat(s.tenKhachHang)} ${vipBadge} ${blBadge}
+                            </div>
+                            ${unreadBadge}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small text-muted">
+                            <span class="text-truncate me-2">${escapeHtmlChat(s.tinNhanCuoi)}</span>
+                            <span class="flex-shrink-0" style="font-size:0.72rem;">${escapeHtmlChat(s.thoiGianCuoi)}</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function filterChatSessions() {
+            renderSessionsList();
+        }
+
+        function chonPhienChat(maPhien) {
+            activeSessionId = maPhien;
+            lastMsgCount = -1;
+            renderSessionsList();
+            document.getElementById('txtStaffChatInput').disabled = false;
+            document.getElementById('btnStaffSendChat').disabled = false;
+            loadActiveMessages(true);
+        }
+
+        async function loadActiveMessages(forceScroll) {
+            if (!activeSessionId) return;
+            try {
+                const res = await fetch(`?handler=ChiTietPhien&maPhien=${encodeURIComponent(activeSessionId)}`, { cache: 'no-store' });
+                const data = await res.json();
+                if (!data.success) return;
+
+                document.getElementById('lblChatKhachTen').innerText = data.tenKhach || 'Khách hàng';
+                let infoText = data.sdtKhach ? `SĐT: ${data.sdtKhach}` : 'Khách hỗ trợ trực tuyến';
+                let badgesHtml = '';
+
+                if (data.hoSoKhach) {
+                    infoText += ` | Hạng: ${data.hoSoKhach.hangThanhVien} (${data.hoSoKhach.diemThuong} điểm)`;
+                    badgesHtml += `<span class="badge bg-warning text-dark me-1">${escapeHtmlChat(data.hoSoKhach.hangThanhVien)}</span>`;
+                    if (data.hoSoKhach.blacklist && data.hoSoKhach.blacklist.toLowerCase() === 'có') {
+                        badgesHtml += `<span class="badge bg-danger me-1"><i class="bi bi-exclamation-octagon me-1"></i>Blacklist</span>`;
+                    }
+                    if (data.hoSoKhach.ghiChuDacBiet && !data.hoSoKhach.ghiChuDacBiet.startsWith('KYC|')) {
+                        badgesHtml += `<span class="badge bg-info text-dark" title="${escapeHtmlChat(data.hoSoKhach.ghiChuDacBiet)}"><i class="bi bi-info-circle me-1"></i>Có lưu ý đặc biệt</span>`;
+                    }
+                }
+
+                document.getElementById('lblChatKhachInfo').innerText = infoText;
+                document.getElementById('boxBadgesKhach').innerHTML = badgesHtml;
+
+                const msgs = data.messages || [];
+                if (msgs.length !== lastMsgCount || forceScroll) {
+                    const box = document.getElementById('staffChatMessages');
+                    box.innerHTML = msgs.map(m => {
+                        const align = m.laTuKhachHang ? 'align-items-start' : 'align-items-end';
+                        const bubbleClass = m.laTuKhachHang ? 'chat-bubble-customer' : 'chat-bubble-staff';
+                        const senderMeta = m.laTuKhachHang
+                            ? `${escapeHtmlChat(m.nguoiGuiTen)} • ${escapeHtmlChat(m.thoiGian)}`
+                            : `${escapeHtmlChat(m.nguoiGuiTen)} (${escapeHtmlChat(m.vaiTro || 'NV')}) • ${escapeHtmlChat(m.thoiGian)}`;
+
+                        return `
+                            <div class="d-flex flex-column ${align} mb-3">
+                                <div class="chat-bubble ${bubbleClass} shadow-sm">${escapeHtmlChat(m.noiDung)}</div>
+                                <small class="text-muted mt-1" style="font-size:0.72rem;">${senderMeta}</small>
+                            </div>`;
+                    }).join('');
+                    box.scrollTop = box.scrollHeight;
+                    lastMsgCount = msgs.length;
+                }
+            } catch (e) { }
+        }
+
+        function chenMauTraLoi(text) {
+            const input = document.getElementById('txtStaffChatInput');
+            if (!input.disabled) {
+                input.value = text;
+                input.focus();
+            }
+        }
+
+        async function guiTraLoiKhach(e) {
+            e.preventDefault();
+            const input = document.getElementById('txtStaffChatInput');
+            const noiDung = input.value.trim();
+            if (!activeSessionId || !noiDung) return;
+
+            input.value = '';
+            try {
+                const formData = new URLSearchParams();
+                formData.append('maPhien', activeSessionId);
+                formData.append('noiDung', noiDung);
+
+                const res = await fetch('?handler=TraLoiKhach', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': getAntiForgeryToken()
+                    },
+                    body: formData.toString()
+                });
+                const data = await res.json();
+                if (data.success) {
+                    await loadActiveMessages(true);
+                    await loadSessionsList();
+                }
+            } catch (err) { }
+        }
+
+        // Khởi chạy và tự động đồng bộ mỗi 3 giây
+        document.addEventListener('DOMContentLoaded', function () {
+            loadSessionsList();
+            if (activeSessionId) {
+                chonPhienChat(activeSessionId);
+            }
+            setInterval(function () {
+                loadSessionsList();
+                if (activeSessionId) loadActiveMessages(false);
+            }, 3000);
+        });
+    </script>
+}

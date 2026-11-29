@@ -1,0 +1,284 @@
+@page
+@model HotelManager.Pages.QuanLyHoSo.DanhGiaKhieuNaiModel
+@{
+    ViewData["Title"] = "Đánh Giá & Khiếu Nại Dịch Vụ";
+}
+
+<style>
+    .star-rating-btn {
+        font-size: 2rem;
+        cursor: pointer;
+        color: #cbd5e1;
+        transition: color 0.15s, transform 0.15s;
+    }
+    .star-rating-btn.active {
+        color: #f59e0b;
+    }
+    .star-rating-btn:hover {
+        transform: scale(1.15);
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">
+                <i class="bi bi-star-half text-warning me-2"></i>ĐÁNH GIÁ & KHIẾU NẠI DỊCH VỤ
+            </h3>
+            <p class="text-muted mb-0">Chia sẻ trải nghiệm lưu trú hoặc gửi phản ánh/khiếu nại trực tiếp tới Ban Quản lý Grand Horizon Hotel</p>
+        </div>
+        <a asp-page="/QuanLyHoSo/HoSoKhachHang" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold">
+            <i class="bi bi-person-vcard me-1"></i> Hồ sơ của tôi
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm fw-semibold">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm fw-semibold">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: FORM GỬI ĐÁNH GIÁ / KHIẾU NẠI -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-bottom pt-3 px-4">
+                    <ul class="nav nav-pills nav-fill gap-2" id="feedbackTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold rounded-pill" id="tab-danhgia" data-bs-toggle="pill" data-bs-target="#pane-danhgia" type="button">
+                                <i class="bi bi-star-fill me-1"></i> Gửi Đánh Giá
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold rounded-pill text-danger" id="tab-khieunai" data-bs-toggle="pill" data-bs-target="#pane-khieunai" type="button">
+                                <i class="bi bi-exclamation-octagon-fill me-1"></i> Gửi Khiếu Nại
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="tab-content">
+                        <!-- TAB 1: GỬI ĐÁNH GIÁ 1-5 SAO -->
+                        <div class="tab-pane fade show active" id="pane-danhgia">
+                            <form method="post" asp-page-handler="GuiDanhGia">
+                                <div class="mb-3 text-center bg-light rounded-3 p-3">
+                                    <label class="form-label fw-bold small text-uppercase text-muted d-block mb-1">Mức độ hài lòng của quý khách</label>
+                                    <input type="hidden" asp-for="SoSaoDanhGia" id="inputSoSaoDanhGia" value="5" />
+                                    <div class="d-flex justify-content-center gap-2" id="starContainer">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <i class="bi bi-star-fill star-rating-btn active" data-star="@i" onclick="chonSoSao(@i)"></i>
+                                        }
+                                    </div>
+                                    <div class="small fw-bold text-warning-emphasis mt-1" id="lblMoTaSao">Tuyệt vời (5/5 sao)</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="MaDatPhongDanhGia" class="form-label small fw-bold">Đơn lưu trú liên quan (Tùy chọn)</label>
+                                    <select asp-for="MaDatPhongDanhGia" class="form-select">
+                                        <option value="">-- Đánh giá chung về khách sạn --</option>
+                                        @foreach (var don in Model.DanhSachDonCuaToi)
+                                        {
+                                            <option value="@don.MaDatPhong">@don.HienThi</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="TieuDeDanhGia" class="form-label small fw-bold">Tiêu đề đánh giá <span class="text-danger">*</span></label>
+                                    <input asp-for="TieuDeDanhGia" class="form-control" required placeholder="VD: Phòng sạch đẹp, nhân viên nhiệt tình..." />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="NoiDungDanhGia" class="form-label small fw-bold">Nội dung chi tiết <span class="text-danger">*</span></label>
+                                    <textarea asp-for="NoiDungDanhGia" class="form-control" rows="4" required placeholder="Chia sẻ cảm nhận về phòng nghỉ, nhà hàng, thái độ phục vụ..."></textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary fw-bold w-100 py-2 rounded-pill shadow-sm">
+                                    <i class="bi bi-send-fill me-1"></i> Gửi Đánh Giá Ngay
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- TAB 2: GỬI KHIẾU NẠI KÈM ẢNH MINH CHỨNG -->
+                        <div class="tab-pane fade" id="pane-khieunai">
+                            <form method="post" asp-page-handler="GuiKhieuNai" enctype="multipart/form-data">
+                                <div class="alert alert-danger bg-danger bg-opacity-10 border-danger small mb-3">
+                                    <i class="bi bi-shield-exclamation me-1"></i> Mọi khiếu nại sẽ được chuyển thẳng tới Lễ tân & Quản lý xử lý ưu tiên và bảo mật thông tin.
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-7">
+                                        <label asp-for="MaDatPhongKhieuNai" class="form-label small fw-bold">Đơn / Phòng phát sinh</label>
+                                        <select asp-for="MaDatPhongKhieuNai" class="form-select form-select-sm">
+                                            <option value="">-- Chung / Không chọn đơn --</option>
+                                            @foreach (var don in Model.DanhSachDonCuaToi)
+                                            {
+                                                <option value="@don.MaDatPhong">@don.HienThi</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label asp-for="MucDoNghiemTrongKN" class="form-label small fw-bold">Mức độ</label>
+                                        <select asp-for="MucDoNghiemTrongKN" class="form-select form-select-sm">
+                                            <option value="Thấp">Thấp</option>
+                                            <option value="Trung bình" selected>Trung bình</option>
+                                            <option value="Cao">Cao</option>
+                                            <option value="Khẩn cấp">Khẩn cấp</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="TieuDeKhieuNai" class="form-label small fw-bold">Vấn đề khiếu nại <span class="text-danger">*</span></label>
+                                    <input asp-for="TieuDeKhieuNai" class="form-control" required placeholder="VD: Hóa đơn sai lệch, phòng ồn, dịch vụ chậm..." />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="NoiDungKhieuNai" class="form-label small fw-bold">Mô tả chi tiết sự việc <span class="text-danger">*</span></label>
+                                    <textarea asp-for="NoiDungKhieuNai" class="form-control" rows="4" required placeholder="Mô tả rõ thời gian, vị trí và yêu cầu hỗ trợ của quý khách..."></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="AnhMinhChungKN" class="form-label small fw-bold">Ảnh minh chứng đính kèm (Tùy chọn)</label>
+                                    <input asp-for="AnhMinhChungKN" type="file" class="form-control form-control-sm" accept="image/*" />
+                                </div>
+
+                                <button type="submit" class="btn btn-danger fw-bold w-100 py-2 rounded-pill shadow-sm">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Gửi Phiếu Khiếu Nại
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: LỊCH SỬ ĐÁNH GIÁ & KHIẾU NẠI CỦA KHÁCH -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Lịch sử Đánh giá & Khiếu nại của bạn</h5>
+                    <span class="badge bg-primary rounded-pill">@Model.LichSuPhanHoiCuaToi.Count mục</span>
+                </div>
+
+                <div class="card-body p-4">
+                    @if (Model.LichSuPhanHoiCuaToi.Any())
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var item in Model.LichSuPhanHoiCuaToi)
+                            {
+                                bool laKN = item.LoaiPhanHoi == "Khiếu nại";
+                                string statusBadge = item.TrangThai switch
+                                {
+                                    "Chờ xử lý" => "bg-warning text-dark",
+                                    "Đang xử lý" => "bg-info text-dark",
+                                    "Đã giải quyết" or "Đã phản hồi" => "bg-success text-white",
+                                    _ => "bg-secondary text-white"
+                                };
+
+                                <div class="border rounded-4 p-3 bg-white shadow-sm @(laKN ? "border-start border-4 border-danger" : "border-start border-4 border-warning")">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge @(laKN ? "bg-danger" : "bg-warning text-dark")">@item.LoaiPhanHoi</span>
+                                            <span class="badge bg-light text-dark border font-monospace">@item.MaPhanHoi</span>
+                                            @if (!string.IsNullOrEmpty(item.SoPhong))
+                                            {
+                                                <span class="badge bg-primary bg-opacity-10 text-primary">Phòng @item.SoPhong</span>
+                                            }
+                                            @if (laKN && !string.IsNullOrEmpty(item.MucDoNghiemTrong))
+                                            {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger">Mức: @item.MucDoNghiemTrong</span>
+                                            }
+                                        </div>
+                                        <span class="badge rounded-pill @statusBadge">@item.TrangThai</span>
+                                    </div>
+
+                                    <h6 class="fw-bold text-dark mb-1">@item.TieuDe</h6>
+
+                                    @if (!laKN && item.SoSao.HasValue)
+                                    {
+                                        <div class="text-warning mb-1">
+                                            @for (int s = 1; s <= 5; s++)
+                                            {
+                                                <i class="bi @(s <= item.SoSao.Value ? "bi-star-fill" : "bi-star")"></i>
+                                            }
+                                            <span class="small text-muted ms-1">(@item.SoSao/5 sao)</span>
+                                        </div>
+                                    }
+
+                                    <p class="small text-secondary mb-2">@item.NoiDung</p>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.HinhAnhMinhChung))
+                                    {
+                                        <div class="mb-2">
+                                            <a href="@item.HinhAnhMinhChung" target="_blank">
+                                                <img src="@item.HinhAnhMinhChung" class="img-thumbnail rounded-3" style="max-height: 90px;" alt="Ảnh minh chứng" />
+                                            </a>
+                                        </div>
+                                    }
+
+                                    <div class="small text-muted">
+                                        <i class="bi bi-clock me-1"></i>Gửi lúc: @item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.NoiDungPhanHoi))
+                                    {
+                                        <div class="mt-3 p-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25">
+                                            <div class="small fw-bold text-success mb-1">
+                                                <i class="bi bi-reply-fill me-1"></i>Phản hồi từ Grand Horizon Hotel (@(item.NguoiXuLyTen ?? "Ban Quản lý"))
+                                                @if (item.ThoiGianPhanHoi.HasValue)
+                                                {
+                                                    <span class="fw-normal text-muted ms-1">- @item.ThoiGianPhanHoi.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                                }
+                                            </div>
+                                            <div class="small text-dark">@item.NoiDungPhanHoi</div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-chat-square-heart fs-1 d-block mb-2"></i>
+                            <p class="mb-0">Quý khách chưa gửi đánh giá hoặc khiếu nại nào.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const moTaSaoMap = {
+            1: 'Rất không hài lòng (1/5 sao)',
+            2: 'Chưa hài lòng (2/5 sao)',
+            3: 'Bình thường (3/5 sao)',
+            4: 'Hài lòng (4/5 sao)',
+            5: 'Tuyệt vời (5/5 sao)'
+        };
+
+        function chonSoSao(soSao) {
+            document.getElementById('inputSoSaoDanhGia').value = soSao;
+            document.getElementById('lblMoTaSao').innerText = moTaSaoMap[soSao] || '';
+            document.querySelectorAll('#starContainer .star-rating-btn').forEach(el => {
+                const val = parseInt(el.getAttribute('data-star'), 10);
+                el.classList.toggle('active', val <= soSao);
+            });
+        }
+    </script>
+}

@@ -97,10 +97,10 @@
                 <div class="row text-center fw-bold text-muted small mb-3 px-2 border-bottom pb-2">
                     <div class="col-1">STT</div>
                     <div class="col-2">MÃ HÓA ĐƠN</div>
-                    <div class="col-2">SỐ BÀN</div>
+                    <div class="col-1">BÀN</div>
                     <div class="col-2">TỔNG TIỀN</div>
                     <div class="col-2">GIỜ TẠO</div>
-                    <div class="col-1">NV LẬP</div>
+                    <div class="col-2">NV LẬP</div>
                     <div class="col-2">TRẠNG THÁI</div>
                 </div>
 
@@ -116,11 +116,11 @@
                             <div class="row align-items-center py-3 px-2 rounded-4 shadow-sm invoice-row @bgClass"
                                  onclick="hienThiChiTietLichSu(this, '@hd.MaHoaDonNhaHang', '@hd.TenBan', '@hd.HinhThucThanhToan', '@hd.GioTao', '@hd.NhanVienLap', '@hd.DanhSachMonJson', @hd.TamTinh, @hd.PhiPhucVu, @hd.ThueVAT, @hd.GiamGia, @hd.TongCong)">
                                 <div class="col-1 text-center fw-bold @textClass">@hd.STT</div>
-                                <div class="col-2 text-center fw-bold small @textClass">@hd.MaHoaDonNhaHang</div>
-                                <div class="col-2 text-center fw-bold small @textClass">@hd.TenBan</div>
+                                <div class="col-2 text-center fw-bold small text-break @textClass">@hd.MaHoaDonNhaHang</div>
+                                <div class="col-1 text-center fw-bold small @textClass">@hd.TenBan</div>
                                 <div class="col-2 text-center fw-bold small @textClass">@(hd.TongCong.ToString("N0", new System.Globalization.CultureInfo("vi-VN"))) VND</div>
                                 <div class="col-2 text-center small @textClass">@hd.GioTao</div>
-                                <div class="col-1 text-center small text-truncate @textClass">@hd.NhanVienLap</div>
+                                <div class="col-2 text-center small fw-semibold @textClass" title="@hd.NhanVienLap">@hd.NhanVienLap</div>
                                 <div class="col-2 text-center fw-bold small @textClass">
                                     <i class="bi @iconClass me-1"></i> @hd.HinhThucThanhToan
                                 </div>

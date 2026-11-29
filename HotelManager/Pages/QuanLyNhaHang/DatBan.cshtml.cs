@@ -90,6 +90,9 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         [BindProperty]
         public DatBanViewModel DatBanInfo { get; set; } = new DatBanViewModel();
 
+        // Chỉ hiển thị nút Hủy đặt bàn khi bàn thực sự đang có lịch đặt trước
+        public bool DaDatTruoc { get; set; } = false;
+
         // Hàm hỗ trợ làm tròn thời gian về khung giờ 30 phút gần nhất trong khoảng 07:00 - 22:00
         private TimeSpan GetNearestTimeSlot(DateTime dt)
         {
@@ -113,6 +116,15 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
 
                 var ban = await _context.BAN_NHA_HANG.FirstOrDefaultAsync(b => b.MaBan == id);
                 if (ban == null) return RedirectToPage("./SoDoBan");
+
+                if (ban.TrangThai == "Đang có khách")
+                {
+                    TempData["ErrorMessage"] = $"Bàn {ban.TenBan ?? ban.MaBan} đang có khách phục vụ, không thể thao tác Đặt bàn!";
+                    return RedirectToPage("./SoDoBan");
+                }
+
+                DaDatTruoc = string.Equals(ban.TrangThai, "Đã đặt trước", StringComparison.OrdinalIgnoreCase)
+                             || DatBanStore.DuLieu.ContainsKey(id);
 
                 // Nếu bàn đã có dữ liệu đặt trước đó thì nạp lại lên Form
                 if (DatBanStore.DuLieu.ContainsKey(id))

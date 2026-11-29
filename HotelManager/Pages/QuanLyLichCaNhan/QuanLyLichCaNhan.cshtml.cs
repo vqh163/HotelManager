@@ -41,6 +41,8 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
         public DateTime CurrentDate { get; set; }
 
         public List<ScheduleViewModel> MySchedules { get; set; } = new List<ScheduleViewModel>();
+        public List<ScheduleViewModel> TodayShifts { get; set; } = new List<ScheduleViewModel>();
+        public List<ScheduleViewModel> MonthlyAttendanceLogs { get; set; } = new List<ScheduleViewModel>();
         public List<DON_XIN_NGHI> PendingRequests { get; set; } = new List<DON_XIN_NGHI>();
         public List<DON_XIN_NGHI> EmployeeNotifications { get; set; } = new List<DON_XIN_NGHI>();
 
@@ -51,13 +53,27 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
         public class ScheduleViewModel
         {
             public string MaLich { get; set; } = string.Empty;
+            public string MaNV { get; set; } = string.Empty;
             public DateTime ThoiGianBatDau { get; set; }
             public DateTime ThoiGianKetThuc { get; set; }
+            public DateTime? ThoiGianCheckInThucTe { get; set; }
+            public DateTime? ThoiGianCheckOutThucTe { get; set; }
+            public string TrangThai { get; set; } = "Sắp diễn ra";
             public string ChucVu { get; set; } = string.Empty;
             public string TenNhanVien { get; set; } = string.Empty;
             public string CaLamViec { get; set; } = string.Empty;
             public string TieuDe { get; set; } = string.Empty;
             public string GhiChu { get; set; } = string.Empty;
+
+            public int SoPhutTre =>
+                ThoiGianCheckInThucTe.HasValue && ThoiGianCheckInThucTe.Value > ThoiGianBatDau.AddMinutes(5)
+                    ? (int)Math.Round((ThoiGianCheckInThucTe.Value - ThoiGianBatDau).TotalMinutes)
+                    : 0;
+
+            public double? SoGioLamThucTe =>
+                ThoiGianCheckInThucTe.HasValue && ThoiGianCheckOutThucTe.HasValue && ThoiGianCheckOutThucTe.Value >= ThoiGianCheckInThucTe.Value
+                    ? Math.Round((ThoiGianCheckOutThucTe.Value - ThoiGianCheckInThucTe.Value).TotalHours, 2)
+                    : null;
         }
 
         public class InputScheduleViewModel
@@ -177,10 +193,14 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
                     var vm = new ScheduleViewModel
                     {
                         MaLich = item.MaLich,
+                        MaNV = item.NHAN_VIENMaNV ?? string.Empty,
                         CaLamViec = item.CaLamViec ?? "Chưa rõ",
                         GhiChu = item.GhiChu ?? string.Empty,
                         ThoiGianBatDau = item.GioCheckIn ?? item.NgayLamViec?.AddHours(6) ?? DateTime.Today.AddHours(6),
                         ThoiGianKetThuc = item.GioCheckOut ?? item.NgayLamViec?.AddHours(14) ?? DateTime.Today.AddHours(14),
+                        ThoiGianCheckInThucTe = item.ThoiGianCheckInThucTe,
+                        ThoiGianCheckOutThucTe = item.ThoiGianCheckOutThucTe,
+                        TrangThai = string.IsNullOrWhiteSpace(item.TrangThai) ? "Sắp diễn ra" : item.TrangThai,
                         TenNhanVien = (!string.IsNullOrEmpty(item.NHAN_VIENMaNV) && nvHoTenDict.TryGetValue(item.NHAN_VIENMaNV, out var ten))
                             ? ten : "Nhân viên",
                         ChucVu = !string.IsNullOrWhiteSpace(item.ChucVu) ? item.ChucVu : "Lễ tân",
@@ -219,6 +239,19 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
                 }
 
                 MySchedules = MySchedules.OrderBy(x => x.ThoiGianBatDau).ToList();
+
+                // Ca làm việc hôm nay phục vụ Chấm công vào/ra ca trực trên Web (UC_10)
+                TodayShifts = MySchedules
+                    .Where(x => (x.ThoiGianBatDau.Date == DateTime.Today || x.ThoiGianKetThuc.Date == DateTime.Today)
+                                && (!IsManager || (!string.IsNullOrEmpty(maNVHienTai) && x.MaNV == maNVHienTai) || x.TenNhanVien == hoTenHienTai))
+                    .OrderBy(x => x.ThoiGianBatDau)
+                    .ToList();
+
+                // Tổng hợp bảng chấm công tháng đang xem
+                MonthlyAttendanceLogs = MySchedules
+                    .Where(x => x.ThoiGianBatDau.Year == CurrentDate.Year && x.ThoiGianBatDau.Month == CurrentDate.Month)
+                    .OrderByDescending(x => x.ThoiGianBatDau)
+                    .ToList();
 
                 if (!IsManager)
                 {
@@ -444,6 +477,167 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
                 _logger.LogError(ex, "Lỗi đánh dấu đã đọc thông báo {Id}", notifId);
             }
             return RedirectToPage(new { SelectedDate = Request.Form["SelectedDate"].ToString(), ActiveTab = Request.Form["ActiveTab"].ToString() });
+        }
+
+        // Chấm công VÀO CA trên Web (UC_10)
+        public async Task<IActionResult> OnPostCheckInCaAsync(string maLich)
+        {
+            try
+            {
+                var (maNV, hoTen) = await LayNhanVienDangNhapAsync();
+                var ca = await _context.LICH_LAM_VIEC.FirstOrDefaultAsync(l => l.MaLich == maLich);
+                if (ca == null)
+                {
+                    AlertMessage = "Không tìm thấy ca làm việc cần chấm công!";
+                    return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+                }
+
+                if (!LaCapQuanLy && !string.IsNullOrEmpty(maNV) && !string.IsNullOrEmpty(ca.NHAN_VIENMaNV) && ca.NHAN_VIENMaNV != maNV)
+                {
+                    return Forbid();
+                }
+
+                if (ca.ThoiGianCheckInThucTe.HasValue)
+                {
+                    AlertMessage = $"Ca này đã chấm công vào lúc {ca.ThoiGianCheckInThucTe.Value:HH:mm:ss} rồi!";
+                    return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+                }
+
+                DateTime now = DateTime.Now;
+                ca.ThoiGianCheckInThucTe = now;
+                ca.TrangThai = "Đang trực";
+
+                DateTime gioDuKien = ca.GioCheckIn ?? DateTime.Today.AddHours(6);
+                string ghiChuTre = now > gioDuKien.AddMinutes(5)
+                    ? $" (Đi trễ {(int)Math.Round((now - gioDuKien).TotalMinutes)} phút)"
+                    : " (Đúng giờ)";
+
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                    TenDangNhap = User.Identity?.Name ?? hoTen,
+                    HanhDong = "Chấm công vào ca",
+                    ChiTiet = $"{hoTen} chấm công vào ca {ca.CaLamViec} ({ca.MaLich}) lúc {now:HH:mm:ss dd/MM/yyyy}{ghiChuTre}.",
+                    ThoiGian = now
+                });
+
+                await _context.SaveChangesAsync();
+                AlertMessage = $"Chấm công VÀO CA thành công lúc {now:HH:mm:ss}{ghiChuTre}!";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi chấm công vào ca {MaLich}", maLich);
+                AlertMessage = "Đã xảy ra lỗi hệ thống khi chấm công vào ca.";
+            }
+
+            return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+        }
+
+        // Chấm công TAN CA trên Web (UC_10)
+        public async Task<IActionResult> OnPostCheckOutCaAsync(string maLich)
+        {
+            try
+            {
+                var (maNV, hoTen) = await LayNhanVienDangNhapAsync();
+                var ca = await _context.LICH_LAM_VIEC.FirstOrDefaultAsync(l => l.MaLich == maLich);
+                if (ca == null)
+                {
+                    AlertMessage = "Không tìm thấy ca làm việc cần chấm công tan ca!";
+                    return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+                }
+
+                if (!LaCapQuanLy && !string.IsNullOrEmpty(maNV) && !string.IsNullOrEmpty(ca.NHAN_VIENMaNV) && ca.NHAN_VIENMaNV != maNV)
+                {
+                    return Forbid();
+                }
+
+                if (!ca.ThoiGianCheckInThucTe.HasValue)
+                {
+                    AlertMessage = "Bạn cần chấm công VÀO CA trước khi chấm công tan ca!";
+                    return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+                }
+
+                if (ca.ThoiGianCheckOutThucTe.HasValue)
+                {
+                    AlertMessage = $"Ca này đã chấm công tan ca lúc {ca.ThoiGianCheckOutThucTe.Value:HH:mm:ss} rồi!";
+                    return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+                }
+
+                DateTime now = DateTime.Now;
+                ca.ThoiGianCheckOutThucTe = now;
+                ca.TrangThai = "Hoàn thành";
+
+                double tongGio = Math.Round(Math.Max(0, (now - ca.ThoiGianCheckInThucTe.Value).TotalHours), 2);
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                    TenDangNhap = User.Identity?.Name ?? hoTen,
+                    HanhDong = "Chấm công tan ca",
+                    ChiTiet = $"{hoTen} chấm công tan ca {ca.CaLamViec} ({ca.MaLich}) lúc {now:HH:mm:ss dd/MM/yyyy} — Tổng giờ làm: {tongGio:0.##} giờ.",
+                    ThoiGian = now
+                });
+
+                await _context.SaveChangesAsync();
+                AlertMessage = $"Chấm công TAN CA thành công lúc {now:HH:mm:ss}! Tổng thời gian trực: {tongGio:0.##} giờ.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi chấm công tan ca {MaLich}", maLich);
+                AlertMessage = "Đã xảy ra lỗi hệ thống khi chấm công tan ca.";
+            }
+
+            return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
+        }
+
+        // Chấm công ca trực tăng cường / đột xuất ngay trong ngày nếu chưa được phân ca sẵn
+        public async Task<IActionResult> OnPostChamCongCaDotXuatAsync()
+        {
+            try
+            {
+                var (maNV, hoTen) = await LayNhanVienDangNhapAsync();
+                string role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Nhân viên";
+                DateTime now = DateTime.Now;
+
+                string caHienTai = now.Hour < 14 ? "CaSang" : (now.Hour < 22 ? "CaChieu" : "CaDem");
+                DateTime batDau = caHienTai == "CaSang" ? DateTime.Today.AddHours(6)
+                    : (caHienTai == "CaChieu" ? DateTime.Today.AddHours(14) : DateTime.Today.AddHours(22));
+                DateTime ketThuc = batDau.AddHours(8);
+
+                var newShift = new LICH_LAM_VIEC
+                {
+                    MaLich = BaoMatHelper.SinhMaNgauNhien("CC"),
+                    NHAN_VIENMaNV = maNV,
+                    TieuDe = "Ca trực chấm công trực tiếp",
+                    ChucVu = role,
+                    NgayLamViec = DateTime.Today,
+                    CaLamViec = caHienTai,
+                    GioCheckIn = batDau,
+                    GioCheckOut = ketThuc,
+                    ThoiGianCheckInThucTe = now,
+                    TrangThai = "Đang trực",
+                    GhiChu = $"Nhân viên {hoTen} chủ động chấm công vào ca lúc {now:HH:mm dd/MM/yyyy}."
+                };
+
+                _context.LICH_LAM_VIEC.Add(newShift);
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                    TenDangNhap = User.Identity?.Name ?? hoTen,
+                    HanhDong = "Chấm công vào ca trực tiếp",
+                    ChiTiet = $"{hoTen} ({role}) tạo & chấm công vào {caHienTai} lúc {now:HH:mm:ss dd/MM/yyyy}.",
+                    ThoiGian = now
+                });
+
+                await _context.SaveChangesAsync();
+                AlertMessage = $"Đã ghi nhận chấm công VÀO CA ({caHienTai}) lúc {now:HH:mm:ss}!";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi chấm công ca đột xuất.");
+                AlertMessage = "Không thể chấm công vào ca lúc này.";
+            }
+
+            return RedirectToPage(new { SelectedDate = DateTime.Today.ToString("yyyy-MM-dd"), ActiveTab });
         }
     }
 }

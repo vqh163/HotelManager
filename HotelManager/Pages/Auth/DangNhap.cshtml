@@ -5,28 +5,42 @@
 }
 
 <style>
-    /* Tùy chỉnh tiêu đề Đăng nhập Tài khoản to, rõ và sang trọng */
-    .login-header-title {
-        font-size: 1.75rem;
-        font-weight: 800;
-        color: #0d47a1;
-        letter-spacing: 0.5px;
+    .gh-auth-wrapper {
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        background: radial-gradient(circle at 12% 18%, rgba(29, 78, 216, 0.08), transparent 42%),
+                    radial-gradient(circle at 88% 82%, rgba(212, 155, 26, 0.10), transparent 40%);
     }
 
-    /* Thanh gạch chân điểm nhấn đồng bộ màu vàng kim với Logo Grand Horizon */
+    .gh-auth-card {
+        border-top: 4px solid transparent !important;
+        border-image: linear-gradient(90deg, #0d2248, #1d4ed8, #f4be37) 1;
+    }
+
+    /* Tùy chỉnh tiêu đề Đăng nhập Tài khoản to, rõ và sang trọng */
+    .login-header-title {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: #0d2248;
+        letter-spacing: 0.4px;
+    }
+
+    /* Thanh gạch chân điểm nhấn đồng bộ màu xanh dương & vàng kim với Logo Grand Horizon */
     .title-divider {
-        width: 60px;
+        width: 68px;
         height: 4px;
-        background: linear-gradient(90deg, #c59b27, #f3d478, #c59b27);
-        border-radius: 2px;
+        background: linear-gradient(90deg, #1d4ed8 0%, #f4be37 100%);
+        border-radius: 999px;
         margin: 10px auto 0 auto;
     }
 </style>
 
-<div class="container py-5">
+<div class="gh-auth-wrapper py-5">
+<div class="container">
     <div class="row justify-content-center">
         <div class="col-md-6 col-lg-5">
-            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden gh-auth-card">
                 
                 <!-- PHẦN HEADER ĐÃ ĐỔI SANG NỀN TRẮNG & LÀM NỔI BẬT TIÊU ĐỀ -->
                 <div class="card-header bg-white text-center pt-4 pb-3 border-bottom">
@@ -110,6 +124,7 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 
 @section Scripts {

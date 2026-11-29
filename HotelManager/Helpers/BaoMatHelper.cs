@@ -145,6 +145,52 @@ namespace HotelManager.Helpers
         }
 
         /// <summary>
+        /// Tìm đường dẫn ảnh đại diện (Avatar) hiện tại của tài khoản trong thư mục wwwroot/uploads/avatars.
+        /// Trả về URL dạng "/uploads/avatars/AVT_...png?v=..." hoặc null nếu chưa đặt ảnh.
+        /// </summary>
+        public static string? LayDuongDanAvatar(string? webRootPath, string? maTaiKhoan)
+        {
+            if (string.IsNullOrWhiteSpace(webRootPath) || string.IsNullOrWhiteSpace(maTaiKhoan))
+                return null;
+
+            string safeId = string.Concat(maTaiKhoan.Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-'));
+            if (string.IsNullOrEmpty(safeId)) return null;
+
+            string avatarDir = Path.Combine(webRootPath, "uploads", "avatars");
+            if (!Directory.Exists(avatarDir)) return null;
+
+            var file = Directory.EnumerateFiles(avatarDir, $"AVT_{safeId}_*")
+                .OrderByDescending(f => File.GetLastWriteTimeUtc(f))
+                .FirstOrDefault();
+
+            if (string.IsNullOrEmpty(file)) return null;
+
+            string fileName = Path.GetFileName(file);
+            long ticks = File.GetLastWriteTimeUtc(file).Ticks;
+            return $"/uploads/avatars/{fileName}?v={ticks}";
+        }
+
+        /// <summary>
+        /// Xóa toàn bộ tệp ảnh đại diện cũ của một tài khoản trước khi lưu ảnh mới hoặc khi gỡ ảnh.
+        /// </summary>
+        public static void XoaAvatarCu(string? webRootPath, string? maTaiKhoan)
+        {
+            if (string.IsNullOrWhiteSpace(webRootPath) || string.IsNullOrWhiteSpace(maTaiKhoan))
+                return;
+
+            string safeId = string.Concat(maTaiKhoan.Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-'));
+            if (string.IsNullOrEmpty(safeId)) return;
+
+            string avatarDir = Path.Combine(webRootPath, "uploads", "avatars");
+            if (!Directory.Exists(avatarDir)) return;
+
+            foreach (var oldFile in Directory.EnumerateFiles(avatarDir, $"AVT_{safeId}_*"))
+            {
+                try { File.Delete(oldFile); } catch { }
+            }
+        }
+
+        /// <summary>
         /// Xác minh chữ ký byte đầu tệp cho JPEG, PNG và WEBP.
         /// </summary>
         private static bool KiemTraMagicBytesAnh(byte[] header, int length, string ext)

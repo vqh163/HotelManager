@@ -1,234 +1,809 @@
-﻿<!DOCTYPE html>
-<html lang="vi">
+﻿@using System.Security.Claims
+@using HotelManager.Helpers
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebEnv
+@{
+    var trangHienTai = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
+    bool laTrangChu = (trangHienTai == "/Index" || trangHienTai == "/");
+
+    bool daDangNhap = User.Identity != null && User.Identity.IsAuthenticated;
+    bool laKhachHang = daDangNhap && User.IsInRole(HangSoHeThong.VaiTroKhachHang);
+    // Chỉ hiển thị Thanh điều hướng bên trái cho nhân sự nội bộ (KHÔNG hiển thị cho Khách hàng & khách chưa đăng nhập)
+    bool hienThiSidebar = daDangNhap && !laKhachHang;
+
+    string tenHienThi = User.Identity?.Name ?? "Người dùng";
+    string vaiTroHienTai = User.FindFirst(ClaimTypes.Role)?.Value ?? (laKhachHang ? "Khách hàng" : "Nhân viên");
+    string? maTaiKhoan = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    string? avatarUrl = daDangNhap ? BaoMatHelper.LayDuongDanAvatar(WebEnv.WebRootPath, maTaiKhoan) : null;
+    string chuCaiDau = !string.IsNullOrWhiteSpace(tenHienThi) ? tenHienThi.Trim().Substring(0, 1).ToUpperInvariant() : "U";
+
+    // Xây dựng danh sách nhóm chức năng theo Vai trò cho Thanh bên trái (tránh trùng lặp, dễ tìm kiếm)
+    var sidebarGroups = new List<(string Id, string Title, string Icon, List<(string Title, string Page, string Icon, string Keywords)> Items)>();
+
+    void AddGroup(string id, string title, string icon, List<(string Title, string Page, string Icon, string Keywords)> items)
+    {
+        var existing = sidebarGroups.FirstOrDefault(g => g.Id == id);
+        if (existing.Items == null)
+        {
+            sidebarGroups.Add((id, title, icon, items));
+        }
+        else
+        {
+            foreach (var it in items)
+            {
+                if (!existing.Items.Any(x => x.Page.Equals(it.Page, StringComparison.OrdinalIgnoreCase)))
+                {
+                    existing.Items.Add(it);
+                }
+            }
+        }
+    }
+
+    if (hienThiSidebar)
+    {
+        if (User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
+        {
+            AddGroup("vanhanh", "Vận hành & Phòng", "bi-building", new()
+            {
+                ("Quản lý Tiền sảnh", "/QuanLyTienSanh/Index", "bi-building-check", "tien sanh le tan check in check out dashboard"),
+                ("Sơ đồ lưới phòng", "/QuanLySoDoPhong/SoDoPhong", "bi-grid-fill", "so do luoi phong dat phong gia han doi phong"),
+                ("Danh sách phòng", "/QuanLySoDoPhong/QuanLyDSPhong", "bi-door-open", "danh sach phong hang phong gia phong"),
+                ("Đồ thất lạc (Lost & Found)", "/QuanLyTienSanh/QuanLyDoThatLac", "bi-bag-heart", "do that lac bo quen lost found")
+            });
+
+            AddGroup("nhahang", "Nhà hàng & Bếp", "bi-cup-hot", new()
+            {
+                ("Nhà hàng & Sơ đồ bàn", "/QuanLyNhaHang/SoDoBan", "bi-cup-hot", "nha hang so do ban goi mon"),
+                ("Kiểm tra Ăn sáng (Buffet)", "/QuanLyNhaHang/KiemTraAnSang", "bi-sunrise", "an sang buffet suat an sang mien phi"),
+                ("Màn hình Bếp (KDS)", "/QuanLyNhaHang/QuanLyOrder", "bi-fire", "bep kds order che bien"),
+                ("Quản lý Thực đơn", "/QuanLyNhaHang/QuanLyThucDon", "bi-journal-richtext", "thuc don menu mon an"),
+                ("Quầy Thu ngân NH", "/QuanLyNhaHang/QuayThuNgan", "bi-cash-stack", "thu ngan nha hang tinh tien vip"),
+                ("Lịch sử HĐ Nhà hàng", "/QuanLyNhaHang/LichSuHoaDon", "bi-receipt-cutoff", "lich su hoa don nha hang")
+            });
+
+            AddGroup("khachhang", "Khách hàng & Đối tác", "bi-people", new()
+            {
+                ("Hồ sơ Khách hàng (VIP)", "/QuanLyHoSo/QuanLyKhachHang", "bi-person-lines-fill", "khach hang vip blacklist crm ho so"),
+                ("Đối tác & Công nợ B2B", "/QuanLyHoSo/QuanLyDoiTacB2B", "bi-buildings", "doi tac cong no b2b doanh nghiep"),
+                ("Đánh giá & Khiếu nại", "/QuanLyHoSo/QuanLyDanhGiaKhieuNai", "bi-star-half", "danh gia khieu nai phan hoi review"),
+                ("Chat Hỗ trợ trực tuyến", "/QuanLyHoSo/ChatHoTro", "bi-chat-dots", "chat ho tro truc tuyen tin nhan")
+            });
+
+            AddGroup("taichinh", "Tài chính & Báo cáo", "bi-graph-up-arrow", new()
+            {
+                ("Quản lý Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", "bi-file-earmark-spreadsheet", "hoa don thanh toan doanh thu"),
+                ("Quầy Thanh toán", "/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", "bi-cash-coin", "quay thanh toan thu tien"),
+                ("Sổ cái Giao dịch", "/QuanLyThanhToanVaHoaDon/QuanLyGiaoDich", "bi-journal-text", "so cai giao dich chuyen khoan"),
+                ("Quản lý Tiền cọc", "/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", "bi-wallet2", "tien coc hoan coc"),
+                ("Báo cáo & Thống kê", "/QuanLyBaoCaoThongKe/DashboardBaoCao", "bi-graph-up-arrow", "bao cao thong ke doanh thu dashboard"),
+                ("Kiểm toán đêm", "/QuanLyBaoCaoThongKe/KiemToanDem", "bi-moon-stars", "kiem toan dem night audit")
+            });
+
+            AddGroup("khokythuat", "Kho & Kỹ thuật", "bi-box-seam", new()
+            {
+                ("Quản lý Kho vật tư", "/QuanLyKho/QuanLyKho", "bi-box-seam", "kho vat tu ton kho"),
+                ("Nhập kho", "/QuanLyKho/QuanLyNhapKho", "bi-box-arrow-in-down", "nhap kho phieu nhap"),
+                ("Xuất kho", "/QuanLyKho/QuanLyXuatKho", "bi-box-arrow-up", "xuat kho phieu xuat"),
+                ("Kiểm kê kho", "/QuanLyKho/KiemKeKho", "bi-clipboard-check", "kiem ke kho bien ban"),
+                ("Đơn đặt hàng (PO)", "/QuanLyKho/QuanLyDonDatHang", "bi-cart-check", "don dat hang po nha cung cap"),
+                ("Báo cáo Tiêu hao kho", "/QuanLyKho/BaoCaoTieuHaoKho", "bi-bar-chart-line", "tieu hao kho bao cao"),
+                ("Sự cố & Kỹ thuật", "/QuanLySuCo/Index", "bi-wrench-adjustable", "su co ky thuat bao tri sua chua")
+            });
+
+            AddGroup("nhansu", "Nhân sự & Lịch trực", "bi-person-badge", new()
+            {
+                ("Quản lý Nhân sự", "/QuanLyNhanSu/QuanLyDanhSachNhanVien", "bi-people-fill", "nhan su nhan vien luong"),
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec ca truc cham cong xin nghi"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao logbook ho tro noi bo lien bo phan")
+            });
+        }
+
+        if (User.IsInRole("Lễ tân"))
+        {
+            AddGroup("vanhanh", "Tiền sảnh & Phòng", "bi-building", new()
+            {
+                ("Quản lý Tiền sảnh", "/QuanLyTienSanh/Index", "bi-building-check", "tien sanh dashboard check in out"),
+                ("Sơ đồ lưới phòng", "/QuanLySoDoPhong/SoDoPhong", "bi-grid-fill", "so do phong check in out gia han"),
+                ("Đồ thất lạc (Lost & Found)", "/QuanLyTienSanh/QuanLyDoThatLac", "bi-bag-heart", "do that lac lost found")
+            });
+
+            AddGroup("taichinh", "Thanh toán & Hóa đơn", "bi-cash-coin", new()
+            {
+                ("Thanh toán & Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", "bi-cash-coin", "thanh toan hoa don"),
+                ("Danh sách Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", "bi-file-earmark-spreadsheet", "hoa don"),
+                ("Quản lý Tiền cọc", "/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", "bi-wallet2", "tien coc")
+            });
+
+            AddGroup("khachhang", "Khách hàng & Hỗ trợ", "bi-people", new()
+            {
+                ("Hồ sơ Khách hàng (VIP)", "/QuanLyHoSo/QuanLyKhachHang", "bi-person-lines-fill", "khach hang vip blacklist"),
+                ("Đánh giá & Khiếu nại", "/QuanLyHoSo/QuanLyDanhGiaKhieuNai", "bi-star-half", "danh gia khieu nai"),
+                ("Chat Hỗ trợ trực tuyến", "/QuanLyHoSo/ChatHoTro", "bi-chat-dots", "chat ho tro")
+            });
+
+            AddGroup("canhan", "Cá nhân & Phối hợp", "bi-calendar-check", new()
+            {
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo"),
+                ("Sự cố & Kỹ thuật", "/QuanLySuCo/Index", "bi-wrench-adjustable", "su co ky thuat")
+            });
+        }
+
+        if (User.IsInRole("Nhân viên Buồng phòng") || User.IsInRole("Buồng phòng"))
+        {
+            AddGroup("buongphong", "Nghiệp vụ Buồng phòng", "bi-stars", new()
+            {
+                ("Sơ đồ lưới phòng", "/QuanLySoDoPhong/SoDoPhong", "bi-grid-fill", "so do phong don phong minibar do that lac"),
+                ("Sự cố & Kỹ thuật", "/QuanLySuCo/Index", "bi-wrench-adjustable", "su co ky thuat"),
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Nhân viên Kỹ thuật") || User.IsInRole("Kỹ thuật"))
+        {
+            AddGroup("kythuat", "Kỹ thuật & Bảo trì", "bi-wrench-adjustable", new()
+            {
+                ("Sự cố & Kỹ thuật", "/QuanLySuCo/Index", "bi-wrench-adjustable", "su co ky thuat bao tri"),
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Đầu bếp"))
+        {
+            AddGroup("bep", "Bếp & Thực đơn", "bi-fire", new()
+            {
+                ("Màn hình Bếp (KDS)", "/QuanLyNhaHang/QuanLyOrder", "bi-fire", "order bep kds"),
+                ("Quản lý Thực đơn", "/QuanLyNhaHang/QuanLyThucDon", "bi-journal-richtext", "thuc don menu"),
+                ("Kiểm tra Ăn sáng (Buffet)", "/QuanLyNhaHang/KiemTraAnSang", "bi-sunrise", "an sang buffet"),
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Phục vụ Nhà hàng"))
+        {
+            AddGroup("phucvu", "Phục vụ Nhà hàng", "bi-cup-hot", new()
+            {
+                ("Sơ đồ bàn & Gọi món", "/QuanLyNhaHang/SoDoBan", "bi-cup-hot", "so do ban goi mon"),
+                ("Kiểm tra Ăn sáng (Buffet)", "/QuanLyNhaHang/KiemTraAnSang", "bi-sunrise", "an sang buffet suat an sang"),
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Thu ngân Nhà hàng"))
+        {
+            AddGroup("thungan", "Thu ngân Nhà hàng", "bi-cash-stack", new()
+            {
+                ("Quầy Thu ngân", "/QuanLyNhaHang/QuayThuNgan", "bi-cash-stack", "thu ngan thanh toan vip"),
+                ("Lịch sử Hóa đơn", "/QuanLyNhaHang/LichSuHoaDon", "bi-receipt-cutoff", "lich su hoa don"),
+                ("Sơ đồ bàn", "/QuanLyNhaHang/SoDoBan", "bi-cup-hot", "so do ban"),
+                ("Kiểm tra Ăn sáng (Buffet)", "/QuanLyNhaHang/KiemTraAnSang", "bi-sunrise", "an sang buffet"),
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Thủ kho"))
+        {
+            AddGroup("kho", "Quản lý Kho vật tư", "bi-box-seam", new()
+            {
+                ("Tổng quan Kho", "/QuanLyKho/QuanLyKho", "bi-box-seam", "kho vat tu ton kho"),
+                ("Nhập kho", "/QuanLyKho/QuanLyNhapKho", "bi-box-arrow-in-down", "nhap kho"),
+                ("Xuất kho", "/QuanLyKho/QuanLyXuatKho", "bi-box-arrow-up", "xuat kho"),
+                ("Kiểm kê kho", "/QuanLyKho/KiemKeKho", "bi-clipboard-check", "kiem ke kho"),
+                ("Đơn đặt hàng (PO)", "/QuanLyKho/QuanLyDonDatHang", "bi-cart-check", "don dat hang po"),
+                ("Báo cáo Tiêu hao", "/QuanLyKho/BaoCaoTieuHaoKho", "bi-bar-chart-line", "tieu hao kho")
+            });
+
+            AddGroup("canhan", "Cá nhân & Phối hợp", "bi-calendar-check", new()
+            {
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Sales"))
+        {
+            AddGroup("sales", "Kinh doanh & Phòng", "bi-briefcase", new()
+            {
+                ("Sơ đồ lưới phòng", "/QuanLySoDoPhong/SoDoPhong", "bi-grid-fill", "so do phong"),
+                ("Đặt phòng cho khách", "/QuanLySoDoPhong/TimPhong", "bi-search", "dat phong tim phong"),
+                ("Báo cáo Sales B2B", "/QuanLyBaoCaoThongKe/BaoCaoSalesB2B", "bi-briefcase", "bao cao sales b2b"),
+                ("Dự báo Công suất", "/QuanLyBaoCaoThongKe/DuBaoCongSuat", "bi-calendar-range", "du bao cong suat")
+            });
+
+            AddGroup("khachhang", "Khách hàng & Đối tác", "bi-people", new()
+            {
+                ("Đối tác & Công nợ B2B", "/QuanLyHoSo/QuanLyDoiTacB2B", "bi-buildings", "doi tac cong no b2b"),
+                ("Hồ sơ Khách hàng (VIP)", "/QuanLyHoSo/QuanLyKhachHang", "bi-person-lines-fill", "khach hang vip"),
+                ("Đánh giá & Khiếu nại", "/QuanLyHoSo/QuanLyDanhGiaKhieuNai", "bi-star-half", "danh gia khieu nai"),
+                ("Chat Hỗ trợ trực tuyến", "/QuanLyHoSo/ChatHoTro", "bi-chat-dots", "chat ho tro")
+            });
+
+            AddGroup("canhan", "Cá nhân & Phối hợp", "bi-calendar-check", new()
+            {
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Kế toán"))
+        {
+            AddGroup("taichinh", "Tài chính & Hóa đơn", "bi-cash-coin", new()
+            {
+                ("Quản lý Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", "bi-file-earmark-spreadsheet", "hoa don"),
+                ("Quầy Thanh toán", "/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", "bi-cash-coin", "thanh toan"),
+                ("Sổ cái Giao dịch", "/QuanLyThanhToanVaHoaDon/QuanLyGiaoDich", "bi-journal-text", "giao dich"),
+                ("Quản lý Tiền cọc", "/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", "bi-wallet2", "tien coc")
+            });
+
+            AddGroup("baocao", "Báo cáo & Công nợ B2B", "bi-graph-up-arrow", new()
+            {
+                ("Báo cáo & Thống kê", "/QuanLyBaoCaoThongKe/DashboardBaoCao", "bi-graph-up-arrow", "bao cao thong ke"),
+                ("Kiểm toán đêm", "/QuanLyBaoCaoThongKe/KiemToanDem", "bi-moon-stars", "kiem toan dem"),
+                ("Đối tác & Công nợ B2B", "/QuanLyHoSo/QuanLyDoiTacB2B", "bi-buildings", "doi tac cong no b2b")
+            });
+
+            AddGroup("canhan", "Cá nhân & Phối hợp", "bi-calendar-check", new()
+            {
+                ("Lịch làm việc & Chấm công", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec cham cong"),
+                ("Nhật ký ca & Hỗ trợ nội bộ", "/QuanLyLichCaNhan/NhatKyCaVaHoTro", "bi-journal-bookmark", "nhat ky ca ban giao ho tro noi bo")
+            });
+        }
+
+        if (User.IsInRole("Quản trị viên") || User.IsInRole("Quản trị viên hệ thống"))
+        {
+            AddGroup("quantri", "Quản trị Hệ thống", "bi-shield-lock", new()
+            {
+                ("Quản lý Tài khoản", "/QuanTriHeThong/QuanLyTaiKhoan", "bi-person-gear", "tai khoan phan quyen quan tri"),
+                ("Nhật ký Hệ thống", "/QuanTriHeThong/NhatKyHeThong", "bi-journal-code", "nhat ky log kiem toan"),
+                ("Sao lưu Dữ liệu", "/QuanTriHeThong/SaoLuuDuLieu", "bi-database-down", "sao luu backup"),
+                ("Bảo mật & Mã hóa", "/QuanTriHeThong/BaoMatMaHoa", "bi-lock-fill", "bao mat ma hoa")
+            });
+
+            AddGroup("nhansu", "Nhân sự & Vận hành", "bi-people-fill", new()
+            {
+                ("Quản lý Nhân sự", "/QuanLyNhanSu/QuanLyDanhSachNhanVien", "bi-people-fill", "nhan su nhan vien"),
+                ("Sự cố & Kỹ thuật", "/QuanLySuCo/Index", "bi-wrench-adjustable", "su co ky thuat"),
+                ("Lịch làm việc", "/QuanLyLichCaNhan/QuanLyLichCaNhan", "bi-calendar-check", "lich lam viec")
+            });
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Grand Horizon Hotel</title>
-    <!-- Thư viện CSS Bootstrap 5 & Bootstrap Icons -->
+    <!-- Áp dụng ngay chế độ Sáng/Tối từ localStorage trước khi render để tránh chớp màn hình -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('gh-theme');
+                if (t === 'dark' || t === 'light') {
+                    document.documentElement.setAttribute('data-bs-theme', t);
+                }
+            } catch (e) { }
+        })();
+    </script>
+    <!-- Font chữ hiện đại Plus Jakarta Sans + Playfair Display hỗ trợ trọn bộ dấu tiếng Việt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Thư viện CSS Bootstrap 5.3 & Bootstrap Icons -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/HotelManager.styles.css" asp-append-version="true" />
-    <style>
-        /* Đảm bảo hiệu ứng cuộn mượt cho Landing Page */
-        html { scroll-behavior: smooth; }
-    </style>
+    <link rel="stylesheet" href="~/css/theme-system.css" asp-append-version="true" />
 </head>
-<body>
-    <!-- Mốc định vị đầu trang -->
+<body class="@(hienThiSidebar ? "gh-has-sidebar" : "d-flex flex-column min-vh-100")">
     <div id="top-trang-chu"></div>
 
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-0 sticky-top" style="z-index: 1030;">
-            <div class="container">
-                
-                <!-- 1. LOGO KHÁCH SẠN -->
-                <a class="navbar-brand d-flex align-items-center" asp-page="/Index">
-                    <img src="~/images/logo.png" alt="Grand Horizon Logo" style="height: 50px; width: auto;" class="me-2">
-                </a>
+    @if (hienThiSidebar)
+    {
+        <!-- ===================================================================== -->
+        <!-- GIAO DIỆN QUẢN TRỊ NỘI BỘ: THANH BÊN TRÁI + TOPBAR GỌN (KHÔNG CHO KHÁCH HÀNG) -->
+        <!-- ===================================================================== -->
+        <div class="gh-sidebar-backdrop" onclick="ghCloseMobileSidebar()"></div>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+        <div class="gh-shell">
+            <!-- THANH ĐIỀU HƯỚNG BÊN TRÁI (LEFT SIDEBAR) -->
+            <aside class="gh-sidebar" id="ghSidebar" aria-label="Điều hướng chức năng">
+                <div class="gh-sidebar-header">
+                    <a class="gh-sidebar-brand" asp-page="@HangSoHeThong.LayTrangMacDinhTheoVaiTro(vaiTroHienTai)">
+                        <img src="~/images/logo.png" alt="Grand Horizon Logo" />
+                        <div class="text-truncate">
+                            <div class="gh-sidebar-brand-text text-truncate">GRAND HORIZON</div>
+                            <span class="gh-sidebar-role-badge">@vaiTroHienTai</span>
+                        </div>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-link text-muted d-lg-none p-1" onclick="ghCloseMobileSidebar()" aria-label="Đóng menu">
+                        <i class="bi bi-x-lg fs-5"></i>
+                    </button>
+                </div>
 
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    
-                    @{
-                        // Lấy tên trang hiện tại (Routing) mà người dùng đang truy cập
-                        var trangHienTai = ViewContext.RouteData.Values["page"]?.ToString();
-                        
-                        // Kiểm tra xem có đúng là đang đứng ở trang chủ không
-                        bool laTrangChu = (trangHienTai == "/Index" || trangHienTai == "/");
-                    }
+                <!-- Ô TÌM KIẾM NHANH CHỨC NĂNG (HỮU ÍCH CHO QUẢN LÝ / GIÁM ĐỐC NHIỀU CHỨC NĂNG) -->
+                @if (sidebarGroups.Sum(g => g.Items.Count) > 5)
+                {
+                    <div class="gh-sidebar-search">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text border-end-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="ghSidebarSearchInput" class="form-control border-start-0 ps-0"
+                                   placeholder="Tìm nhanh chức năng..." autocomplete="off"
+                                   oninput="ghFilterSidebarMenu(this.value)" />
+                        </div>
+                    </div>
+                }
 
-                    <!-- 2. MENU CHÍNH (Chỉ hiển thị khi đang đứng ở trang chủ /Index) -->
-                    @if (laTrangChu)
+                <!-- DANH SÁCH CÁC NHÓM CHỨC NĂNG ĐƯỢC PHÂN LOẠI GỌN GÀNG -->
+                <nav class="gh-sidebar-nav" id="ghSidebarNav">
+                    @for (int gIdx = 0; gIdx < sidebarGroups.Count; gIdx++)
                     {
-                        <ul class="navbar-nav gap-3 fw-semibold mx-auto">
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Index">Trang chủ</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Index" fragment="trang-2-phong-standard">Phòng</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Index" fragment="trang-7-am-thuc">Ẩm thực</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Index" fragment="trang-8-lien-he">Liên hệ</a>
-                            </li>
-                            <li class="nav-item me-4">
-                                <a class="btn btn-warning text-white rounded-pill px-4 fw-bold shadow-sm" asp-page="/QuanLySoDoPhong/TimPhong">
-                                    <i class="bi bi-calendar-check-fill me-1"></i> ĐẶT PHÒNG</a>
-                            </li>
-                        </ul>
-                    }
-                    else
-                    {
-                        <!-- Nếu không phải trang chủ -> Dùng khoảng trống đẩy khối Xác thực sang bên phải -->
-                        <ul class="navbar-nav mx-auto"></ul>
-                    }
+                        var group = sidebarGroups[gIdx];
+                        bool hasActiveInGroup = group.Items.Any(i => trangHienTai.Equals(i.Page, StringComparison.OrdinalIgnoreCase));
+                        bool defaultOpen = (gIdx == 0) || hasActiveInGroup || (sidebarGroups.Count <= 3);
 
-                    <!-- 3. MENU XÁC THỰC (Phần khoanh đỏ: Luôn luôn hiển thị trên mọi trang) -->
-                    <ul class="navbar-nav align-items-center">
-                        @if (User.Identity != null && User.Identity.IsAuthenticated)
-                        {
-                            <!-- Dropdown của người dùng đã đăng nhập -->
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark fw-bold" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="bi bi-person-circle text-warning me-1"></i> Xin chào, @User.Identity.Name!
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="userDropdown">
-                                    <!-- LUỒNG DÀNH CHO KHÁCH HÀNG -->
-                                    @if (User.IsInRole("Khách hàng"))
-                                    {
-                                        <li><a class="dropdown-item py-2 fw-semibold text-dark" asp-page="/QuanLyHoSo/HoSoKhachHang"><i class="bi bi-person-vcard text-primary me-2"></i>Hồ sơ của tôi</a></li>
-                                        <li><a class="dropdown-item py-2 fw-semibold text-dark" asp-page="/QuanLySoDoPhong/LichSuDatPhong"><i class="bi bi-clock-history text-success me-2"></i>Lịch sử đặt phòng</a></li>
-                                        <li><a class="dropdown-item py-2 fw-semibold text-dark" asp-page="/QuanLyThanhToanVaHoaDon/ThanhToanKhachHang"><i class="bi bi-credit-card text-warning me-2"></i>Hóa đơn & Thanh toán</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-
-                                    <!-- LUỒNG DÀNH CHO QUẢN LÝ / GIÁM ĐỐC -->
-                                    @if (User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyTienSanh/Index"><i class="bi bi-building-check me-2"></i>Quản lý Tiền sảnh</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySoDoPhong/QuanLyDSPhong"><i class="bi bi-door-open me-2"></i>Danh sách phòng</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySoDoPhong/SoDoPhong"><i class="bi bi-grid-fill me-2"></i>Sơ đồ lưới phòng</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhanSu/QuanLyDanhSachNhanVien"><i class="bi bi-people-fill me-2"></i>Quản lý Nhân sự</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySuCo/Index"><i class="bi bi-wrench-adjustable me-2"></i>Sự cố & Kỹ thuật</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/SoDoBan"><i class="bi bi-cup-hot me-2"></i>Nhà hàng & Bàn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/QuanLyOrder"><i class="bi bi-fire me-2"></i>Màn hình Bếp (KDS)</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/QuanLyThucDon"><i class="bi bi-journal-richtext me-2"></i>Quản lý Thực đơn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/QuayThuNgan"><i class="bi bi-cash-stack me-2"></i>Quầy Thu ngân NH</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/LichSuHoaDon"><i class="bi bi-receipt-cutoff me-2"></i>Lịch sử HĐ Nhà hàng</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyHoaDon"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Thanh toán & Hóa đơn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyBaoCaoThongKe/DashboardBaoCao"><i class="bi bi-graph-up-arrow me-2"></i>Báo cáo & Thống kê</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/QuanLyKho"><i class="bi bi-box-seam me-2"></i>Quản lý Kho</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Lễ tân"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyTienSanh/Index"><i class="bi bi-building-check me-2"></i>Quản lý Tiền sảnh</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySoDoPhong/SoDoPhong"><i class="bi bi-grid-fill me-2"></i>Sơ đồ lưới phòng</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyThanhToan"><i class="bi bi-cash-coin me-2"></i>Thanh toán & Hóa đơn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyTienCoc"><i class="bi bi-wallet2 me-2"></i>Quản lý Tiền cọc</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySuCo/Index"><i class="bi bi-wrench-adjustable me-2"></i>Sự cố & Kỹ thuật</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Nhân viên Buồng phòng") || User.IsInRole("Buồng phòng"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySoDoPhong/SoDoPhong"><i class="bi bi-grid-fill me-2"></i>Sơ đồ lưới phòng</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySuCo/Index"><i class="bi bi-wrench-adjustable me-2"></i>Sự cố & Kỹ thuật</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Nhân viên Kỹ thuật") || User.IsInRole("Kỹ thuật"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySuCo/Index"><i class="bi bi-wrench-adjustable me-2"></i>Sự cố & Kỹ thuật</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Đầu bếp"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/QuanLyOrder"><i class="bi bi-fire me-2"></i>Màn hình Bếp (Order)</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/QuanLyThucDon"><i class="bi bi-journal-richtext me-2"></i>Quản lý Thực đơn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Phục vụ Nhà hàng"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/SoDoBan"><i class="bi bi-cup-hot me-2"></i>Sơ đồ bàn & Gọi món</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Thu ngân Nhà hàng"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/QuayThuNgan"><i class="bi bi-cash-stack me-2"></i>Quầy Thu ngân</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/LichSuHoaDon"><i class="bi bi-receipt-cutoff me-2"></i>Lịch sử Hóa đơn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhaHang/SoDoBan"><i class="bi bi-cup-hot me-2"></i>Sơ đồ bàn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Thủ kho"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/QuanLyKho"><i class="bi bi-box-seam me-2"></i>Quản lý Kho</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/QuanLyNhapKho"><i class="bi bi-box-arrow-in-down me-2"></i>Nhập kho</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/QuanLyXuatKho"><i class="bi bi-box-arrow-up me-2"></i>Xuất kho</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/KiemKeKho"><i class="bi bi-clipboard-check me-2"></i>Kiểm kê kho</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/QuanLyDonDatHang"><i class="bi bi-cart-check me-2"></i>Đơn đặt hàng (PO)</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyKho/BaoCaoTieuHaoKho"><i class="bi bi-bar-chart-line me-2"></i>Báo cáo Tiêu hao</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Sales"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySoDoPhong/SoDoPhong"><i class="bi bi-grid-fill me-2"></i>Sơ đồ lưới phòng</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLySoDoPhong/TimPhong"><i class="bi bi-search me-2"></i>Đặt phòng cho khách</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyBaoCaoThongKe/BaoCaoSalesB2B"><i class="bi bi-briefcase me-2"></i>Báo cáo Sales B2B</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyBaoCaoThongKe/DuBaoCongSuat"><i class="bi bi-calendar-range me-2"></i>Dự báo Công suất</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    @if (User.IsInRole("Kế toán"))
-                                    {
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyHoaDon"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Quản lý Hóa đơn</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyThanhToan"><i class="bi bi-cash-coin me-2"></i>Quầy Thanh toán</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyGiaoDich"><i class="bi bi-journal-text me-2"></i>Sổ cái Giao dịch</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyThanhToanVaHoaDon/QuanLyTienCoc"><i class="bi bi-wallet2 me-2"></i>Quản lý Tiền cọc</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyBaoCaoThongKe/DashboardBaoCao"><i class="bi bi-graph-up-arrow me-2"></i>Báo cáo & Thống kê</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyBaoCaoThongKe/KiemToanDem"><i class="bi bi-moon-stars me-2"></i>Kiểm toán đêm</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyLichCaNhan/QuanLyLichCaNhan"><i class="bi bi-calendar-check me-2"></i>Lịch làm việc</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-                                    <!-- LUỒNG DÀNH CHO QUẢN TRỊ VIÊN -->
-                                    @if (User.IsInRole("Quản trị viên") || User.IsInRole("Quản trị viên hệ thống"))
-                                    {
-                                        <li><a class="dropdown-item py-2 text-primary" asp-page="/QuanTriHeThong/QuanLyTaiKhoan"><i class="bi bi-gear me-2"></i>Quản trị hệ thống</a></li>
-                                        <li><a class="dropdown-item py-2" asp-page="/QuanLyNhanSu/QuanLyDanhSachNhanVien"><i class="bi bi-people-fill me-2"></i>Quản lý Nhân sự</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                    }
-
-                                    <li>
-                                        <form class="form-inline m-0" asp-page="/Auth/DangXuat" method="post">
-                                            <button type="submit" class="dropdown-item text-danger fw-bold py-2">
-                                                <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất
-                                            </button>
-                                        </form>
+                        <div class="gh-nav-group @(defaultOpen ? "" : "is-collapsed")"
+                             data-group-id="@group.Id"
+                             data-has-active="@(hasActiveInGroup ? "true" : "false")"
+                             data-default-open="@(defaultOpen ? "true" : "false")">
+                            <button type="button" class="gh-nav-group-toggle" onclick="ghToggleNavGroup('@group.Id')">
+                                <span><i class="bi @group.Icon me-1"></i>@group.Title</span>
+                                <i class="bi bi-chevron-down gh-nav-group-chevron"></i>
+                            </button>
+                            <ul class="gh-nav-group-items">
+                                @foreach (var item in group.Items)
+                                {
+                                    bool isActive = trangHienTai.Equals(item.Page, StringComparison.OrdinalIgnoreCase);
+                                    <li class="gh-nav-item" data-search-text="@item.Title @group.Title @item.Keywords">
+                                        <a class="gh-nav-link @(isActive ? "active" : "")" asp-page="@item.Page" onclick="ghCloseMobileSidebar()">
+                                            <i class="bi @item.Icon"></i>
+                                            <span class="text-truncate">@item.Title</span>
+                                        </a>
                                     </li>
-                                </ul>
-                            </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    <div id="ghSidebarSearchEmpty" class="text-center text-muted small py-4 px-2" style="display: none;">
+                        <i class="bi bi-search d-block fs-4 mb-1 opacity-50"></i>
+                        Không tìm thấy chức năng phù hợp.
+                    </div>
+                </nav>
+            </aside>
+
+            <!-- KHỐI NỘI DUNG BÊN PHẢI (TOPBAR GỌN + MAIN + FOOTER) -->
+            <div class="gh-main-wrapper">
+                <header class="gh-topbar">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <button type="button" class="gh-topbar-btn" onclick="ghToggleSidebar()" title="Đóng / Mở thanh điều hướng" aria-label="Đóng mở thanh bên">
+                            <i class="bi bi-layout-sidebar-inset fs-5"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <div class="small text-muted d-none d-sm-block" style="font-size: 0.72rem; line-height: 1.1;">
+                                Grand Horizon Hotel / @vaiTroHienTai
+                            </div>
+                            <div class="fw-bold text-truncate" style="font-size: 0.98rem;">
+                                @(ViewData["Title"] ?? "Hệ thống quản lý")
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GÓC PHẢI TOPBAR: CHUÔNG THÔNG BÁO TOÀN HỆ THỐNG + DROPDOWN TÀI KHOẢN -->
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- Chuông thông báo dùng chung cho toàn bộ tài khoản -->
+                        <div class="dropdown" id="ghGlobalNotifDropdownWrap">
+                            <button type="button" class="gh-topbar-btn position-relative" id="ghGlobalNotifBtn"
+                                    data-user-key="@tenHienThi"
+                                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                                    title="Thông báo hệ thống" aria-label="Thông báo hệ thống">
+                                <i class="bi bi-bell-fill text-warning fs-5" id="ghGlobalNotifBellIcon"></i>
+                                <span id="ghGlobalNotifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.62rem; display: none;">0</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 mt-2 gh-notif-menu" aria-labelledby="ghGlobalNotifBtn">
+                                <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom gap-2">
+                                    <div class="fw-bold small d-flex align-items-center gap-2">
+                                        <i class="bi bi-bell-fill text-warning"></i>
+                                        <span>Thông báo</span>
+                                        <span id="ghGlobalNotifHeaderCount" class="badge bg-primary rounded-pill" style="display: none;">0</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" id="ghMarkAllReadBtn" class="btn btn-link btn-sm text-decoration-none p-0 small fw-semibold text-success" style="display: none;" onclick="ghMarkAllNotificationsRead()" title="Đánh dấu tất cả là đã đọc">
+                                            <i class="bi bi-check2-all"></i> Đã đọc hết
+                                        </button>
+                                        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small" onclick="ghLoadGlobalNotifications()" title="Làm mới thông báo">
+                                            <i class="bi bi-arrow-clockwise"></i> Làm mới
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="ghGlobalNotifList" class="gh-notif-list">
+                                    <div class="text-center text-muted small py-4">Đang tải thông báo...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <a href="#" class="gh-user-pill dropdown-toggle" id="staffUserDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                @if (!string.IsNullOrEmpty(avatarUrl))
+                                {
+                                    <img src="@avatarUrl" alt="Avatar" class="gh-avatar-circle border" />
+                                }
+                                else
+                                {
+                                    <span class="gh-avatar-circle bg-dark text-white">@chuCaiDau</span>
+                                }
+                                <span class="d-none d-md-inline fw-semibold small text-truncate" style="max-width: 140px;">@tenHienThi</span>
+                            </a>
+
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-2" style="min-width: 245px;" aria-labelledby="staffUserDropdown">
+                                <li class="px-3 py-2 border-bottom mb-1">
+                                    <div class="fw-bold text-truncate">@tenHienThi</div>
+                                    <div class="small text-muted">@vaiTroHienTai</div>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded-3 py-2 d-flex align-items-center gap-2" asp-page="/Auth/CaiDatTaiKhoan">
+                                        <i class="bi bi-sliders text-primary"></i>
+                                        <span>Cài đặt tài khoản</span>
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-1" /></li>
+                                <li>
+                                    <form class="m-0" asp-page="/Auth/DangXuat" method="post">
+                                        <button type="submit" class="dropdown-item rounded-3 py-2 text-danger fw-bold d-flex align-items-center gap-2">
+                                            <i class="bi bi-box-arrow-right"></i>
+                                            <span>Đăng xuất</span>
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <main role="main" class="gh-main-content pb-4">
+                    @RenderBody()
+                </main>
+
+                <footer class="gh-footer text-center mt-auto">
+                    &copy; 2026 - Grand Horizon Hotel - <a asp-area="" asp-page="/Privacy" class="text-decoration-none">Chính sách bảo mật</a>
+                </footer>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- ===================================================================== -->
+        <!-- GIAO DIỆN KHÁCH HÀNG & KHÁCH TRUY CẬP: GIỮ THANH TRÊN, KHÔNG CÓ THANH BÊN TRÁI -->
+        <!-- ===================================================================== -->
+        <header>
+            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-0 sticky-top" style="z-index: 1030;">
+                <div class="container">
+                    <!-- 1. LOGO KHÁCH SẠN -->
+                    <a class="navbar-brand d-flex align-items-center" asp-page="/Index">
+                        <img src="~/images/logo.png" alt="Grand Horizon Logo" style="height: 50px; width: auto;" class="me-2">
+                    </a>
+
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                        <!-- 2. MENU CHÍNH (Chỉ hiển thị khi đang đứng ở trang chủ /Index) -->
+                        @if (laTrangChu)
+                        {
+                            <ul class="navbar-nav gap-3 fw-semibold mx-auto">
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-page="/Index">Trang chủ</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-page="/Index" fragment="trang-2-phong-standard">Phòng</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-page="/Index" fragment="trang-7-am-thuc">Ẩm thực</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-page="/Index" fragment="trang-8-lien-he">Liên hệ</a>
+                                </li>
+                                <li class="nav-item me-4">
+                                    <a class="btn btn-warning text-white rounded-pill px-4 fw-bold shadow-sm" asp-page="/QuanLySoDoPhong/TimPhong">
+                                        <i class="bi bi-calendar-check-fill me-1"></i> ĐẶT PHÒNG
+                                    </a>
+                                </li>
+                            </ul>
                         }
                         else
                         {
-                            <!-- Nút điều hướng Đăng nhập / Đăng ký (Giữ nguyên) -->
-                            <li class="nav-item me-2">
-                                <a class="btn btn-outline-primary rounded-pill px-4 fw-bold" asp-page="/Auth/DangNhap">Đăng nhập</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold" asp-page="/Auth/DangKy">Đăng ký</a>
-                            </li>
+                            <ul class="navbar-nav mx-auto"></ul>
                         }
-                    </ul>
+
+                        <!-- 3. MENU XÁC THỰC CHO KHÁCH HÀNG & KHÁCH VÃNG LAI -->
+                        <ul class="navbar-nav align-items-center gap-2">
+                            @if (daDangNhap)
+                            {
+                                <!-- Chuông thông báo cho Khách hàng đã đăng nhập -->
+                                <li class="nav-item dropdown" id="ghGlobalNotifDropdownWrap">
+                                    <button type="button" class="gh-topbar-btn position-relative" id="ghGlobalNotifBtn"
+                                            data-user-key="@tenHienThi"
+                                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                                            title="Thông báo của bạn" aria-label="Thông báo của bạn">
+                                        <i class="bi bi-bell-fill text-warning fs-5" id="ghGlobalNotifBellIcon"></i>
+                                        <span id="ghGlobalNotifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.62rem; display: none;">0</span>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 mt-2 gh-notif-menu" aria-labelledby="ghGlobalNotifBtn">
+                                        <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom gap-2">
+                                            <div class="fw-bold small d-flex align-items-center gap-2">
+                                                <i class="bi bi-bell-fill text-warning"></i>
+                                                <span>Thông báo của bạn</span>
+                                                <span id="ghGlobalNotifHeaderCount" class="badge bg-primary rounded-pill" style="display: none;">0</span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <button type="button" id="ghMarkAllReadBtn" class="btn btn-link btn-sm text-decoration-none p-0 small fw-semibold text-success" style="display: none;" onclick="ghMarkAllNotificationsRead()" title="Đánh dấu tất cả là đã đọc">
+                                                    <i class="bi bi-check2-all"></i> Đã đọc hết
+                                                </button>
+                                                <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small" onclick="ghLoadGlobalNotifications()" title="Làm mới">
+                                                    <i class="bi bi-arrow-clockwise"></i> Làm mới
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="ghGlobalNotifList" class="gh-notif-list">
+                                            <div class="text-center text-muted small py-4">Đang tải thông báo...</div>
+                                        </div>
+                                    </div>
+                                </li>
+
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle text-dark fw-bold d-flex align-items-center gap-2" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        @if (!string.IsNullOrEmpty(avatarUrl))
+                                        {
+                                            <img src="@avatarUrl" alt="Avatar" class="gh-avatar-circle border" style="width:30px;height:30px;" />
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-person-circle text-warning fs-5"></i>
+                                        }
+                                        <span>Xin chào, @tenHienThi!</span>
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="min-width: 240px;" aria-labelledby="userDropdown">
+                                        <li><a class="dropdown-item rounded-3 py-2 fw-semibold" asp-page="/QuanLyHoSo/HoSoKhachHang"><i class="bi bi-person-vcard text-primary me-2"></i>Hồ sơ của tôi</a></li>
+                                        <li><a class="dropdown-item rounded-3 py-2 fw-semibold" asp-page="/QuanLySoDoPhong/LichSuDatPhong"><i class="bi bi-clock-history text-success me-2"></i>Lịch sử đặt phòng</a></li>
+                                        <li><a class="dropdown-item rounded-3 py-2 fw-semibold" asp-page="/QuanLyThanhToanVaHoaDon/ThanhToanKhachHang"><i class="bi bi-credit-card text-warning me-2"></i>Hóa đơn & Thanh toán</a></li>
+                                        <li><a class="dropdown-item rounded-3 py-2 fw-semibold" asp-page="/QuanLyHoSo/DanhGiaKhieuNai"><i class="bi bi-star-half text-danger me-2"></i>Đánh giá & Khiếu nại</a></li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li><a class="dropdown-item rounded-3 py-2 fw-semibold" asp-page="/Auth/CaiDatTaiKhoan"><i class="bi bi-sliders text-secondary me-2"></i>Cài đặt tài khoản</a></li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li>
+                                            <form class="form-inline m-0" asp-page="/Auth/DangXuat" method="post">
+                                                <button type="submit" class="dropdown-item rounded-3 text-danger fw-bold py-2">
+                                                    <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item">
+                                    <a class="btn btn-outline-primary rounded-pill px-4 fw-bold" asp-page="/Auth/DangNhap">Đăng nhập</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold" asp-page="/Auth/DangKy">Đăng ký</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <div class="container-fluid p-0 flex-grow-1">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+
+        <footer class="border-top text-muted bg-light py-3 mt-auto">
+            <div class="container text-center">
+                &copy; 2026 - Grand Horizon Hotel - <a asp-area="" asp-page="/Privacy" class="text-decoration-none">Chính sách bảo mật</a>
+            </div>
+        </footer>
+    }
+
+    <!-- BONG BÓNG CHAT HỖ TRỢ TRỰC TUYẾN CHO KHÁCH HÀNG & KHÁCH TRUY CẬP WEBSITE (UC_05) -->
+    @if (!hienThiSidebar)
+    {
+        <div id="ghFloatingChatRoot" style="position: fixed; bottom: 24px; right: 24px; z-index: 1080;">
+            <!-- Khung hội thoại mở rộng -->
+            <div id="ghChatWindow" class="card border-0 shadow-lg rounded-4 overflow-hidden mb-3" style="width: 350px; max-width: calc(100vw - 32px); display: none;">
+                <div class="card-header bg-primary text-white py-3 px-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold"><i class="bi bi-headset me-2"></i>Hỗ trợ trực tuyến 24/7</div>
+                        <small class="opacity-75">Lễ tân Grand Horizon Hotel luôn sẵn sàng</small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" onclick="toggleGhChatWidget(false)" aria-label="Đóng"></button>
+                </div>
+
+                <!-- Bước nhập thông tin nhanh cho khách vãng lai (ẩn tự động nếu đã đăng nhập) -->
+                <div id="ghChatGuestInit" class="card-body p-3 bg-light" style="display: none;">
+                    <p class="small text-muted mb-2">Vui lòng để lại tên và SĐT để Lễ tân hỗ trợ quý khách nhanh nhất:</p>
+                    <form onsubmit="ghInitGuestChat(event)">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <input type="text" id="ghGuestName" class="form-control form-control-sm" placeholder="Họ và tên quý khách *" required />
+                        </div>
+                        <div class="mb-3">
+                            <input type="text" id="ghGuestPhone" class="form-control form-control-sm" placeholder="Số điện thoại (Tùy chọn)" />
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm fw-bold w-100 rounded-pill">
+                            <i class="bi bi-chat-dots-fill me-1"></i> Bắt đầu trò chuyện
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Khung tin nhắn trực tiếp -->
+                <div id="ghChatConversationWrap" style="display: none;">
+                    <div id="ghChatMessagesBody" class="p-3 bg-light" style="height: 300px; overflow-y: auto;">
+                        <div class="text-center text-muted small py-4">Xin chào quý khách! Hãy gửi câu hỏi để Lễ tân hỗ trợ ngay.</div>
+                    </div>
+                    <div class="card-footer bg-white border-top p-2">
+                        <form onsubmit="ghSendCustomerMsg(event)" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="text" id="ghCustomerMsgInput" class="form-control form-control-sm rounded-pill px-3" placeholder="Nhập tin nhắn..." autocomplete="off" />
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
-        </nav>
-    </header>
 
-    <!-- Khu vực hiển thị nội dung các trang con -->
-    <div class="container-fluid p-0">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <!-- Footer chuẩn dự án -->
-    <footer class="border-top footer text-muted bg-light py-3 mt-auto">
-        <div class="container text-center">
-            &copy; 2026 - Grand Horizon Hotel - <a asp-area="" asp-page="/Privacy" class="text-decoration-none">Chính sách bảo mật</a>
+            <!-- Nút bong bóng chat góc dưới phải -->
+            <button type="button" id="ghChatFabBtn" onclick="toggleGhChatWidget()"
+                    class="btn btn-primary rounded-pill shadow-lg px-4 py-3 fw-bold d-flex align-items-center gap-2 ms-auto position-relative">
+                <i class="bi bi-chat-dots-fill fs-5"></i>
+                <span>Hỗ trợ trực tuyến</span>
+                <span id="ghChatUnreadBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none;">0</span>
+            </button>
         </div>
-    </footer>
+
+        <script>
+            (function () {
+                let ghChatOpen = false;
+                let ghLastCount = -1;
+                let ghPollTimer = null;
+
+                function ghEsc(s) {
+                    return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+                }
+
+                function ghToken() {
+                    const el = document.querySelector('#ghFloatingChatRoot input[name="__RequestVerificationToken"]');
+                    return el ? el.value : '';
+                }
+
+                window.toggleGhChatWidget = function (forceState) {
+                    ghChatOpen = (typeof forceState === 'boolean') ? forceState : !ghChatOpen;
+                    const win = document.getElementById('ghChatWindow');
+                    if (win) win.style.display = ghChatOpen ? 'block' : 'none';
+                    if (ghChatOpen) {
+                        ghFetchMessages(true);
+                        if (!ghPollTimer) {
+                            ghPollTimer = setInterval(() => ghFetchMessages(ghChatOpen), 3000);
+                        }
+                    }
+                };
+
+                async function ghFetchMessages(markRead) {
+                    try {
+                        const res = await fetch(`/QuanLyHoSo/ChatKhachHangApi?handler=LayTinNhan&markRead=${markRead ? 'true' : 'false'}`, { cache: 'no-store' });
+                        const data = await res.json();
+                        if (!data.success) return;
+
+                        const initBox = document.getElementById('ghChatGuestInit');
+                        const convWrap = document.getElementById('ghChatConversationWrap');
+                        const badge = document.getElementById('ghChatUnreadBadge');
+
+                        if (data.canNhapThongTin) {
+                            initBox.style.display = 'block';
+                            convWrap.style.display = 'none';
+                            if (badge) badge.style.display = 'none';
+                            return;
+                        }
+
+                        initBox.style.display = 'none';
+                        convWrap.style.display = 'block';
+
+                        if (badge) {
+                            if (data.unreadCount > 0 && !ghChatOpen) {
+                                badge.innerText = data.unreadCount;
+                                badge.style.display = 'inline-block';
+                            } else {
+                                badge.style.display = 'none';
+                            }
+                        }
+
+                        const msgs = data.messages || [];
+                        if (msgs.length !== ghLastCount) {
+                            const body = document.getElementById('ghChatMessagesBody');
+                            if (msgs.length === 0) {
+                                body.innerHTML = '<div class="text-center text-muted small py-4">Xin chào quý khách! Hãy nhập tin nhắn để Lễ tân hỗ trợ ngay.</div>';
+                            } else {
+                                body.innerHTML = msgs.map(m => {
+                                    const align = m.laTuKhachHang ? 'align-items-end' : 'align-items-start';
+                                    const bg = m.laTuKhachHang ? 'bg-primary text-white' : 'bg-white text-dark border';
+                                    const meta = m.laTuKhachHang ? m.thoiGian : `${ghEsc(m.nguoiGuiTen)} (${ghEsc(m.vaiTro || 'Hỗ trợ')}) • ${ghEsc(m.thoiGian)}`;
+                                    return `<div class="d-flex flex-column ${align} mb-2">
+                                        <div class="px-3 py-2 rounded-4 shadow-sm small ${bg}" style="max-width:85%; word-wrap:break-word;">${ghEsc(m.noiDung)}</div>
+                                        <span class="text-muted mt-1" style="font-size:0.68rem;">${meta}</span>
+                                    </div>`;
+                                }).join('');
+                                body.scrollTop = body.scrollHeight;
+                            }
+                            ghLastCount = msgs.length;
+                        }
+                    } catch (e) { }
+                }
+
+                window.ghInitGuestChat = async function (e) {
+                    e.preventDefault();
+                    const ten = document.getElementById('ghGuestName').value.trim();
+                    const sdt = document.getElementById('ghGuestPhone').value.trim();
+                    if (!ten) return;
+
+                    const body = new URLSearchParams();
+                    body.append('tenKhach', ten);
+                    body.append('sdtKhach', sdt);
+
+                    const res = await fetch('/QuanLyHoSo/ChatKhachHangApi?handler=KhoiTaoPhienKhach', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': ghToken() },
+                        body: body.toString()
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        ghLastCount = -1;
+                        ghFetchMessages(true);
+                    }
+                };
+
+                window.ghSendCustomerMsg = async function (e) {
+                    e.preventDefault();
+                    const input = document.getElementById('ghCustomerMsgInput');
+                    const noiDung = input.value.trim();
+                    if (!noiDung) return;
+                    input.value = '';
+
+                    const body = new URLSearchParams();
+                    body.append('noiDung', noiDung);
+
+                    const res = await fetch('/QuanLyHoSo/ChatKhachHangApi?handler=GuiTinNhan', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': ghToken() },
+                        body: body.toString()
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        ghLastCount = -1;
+                        ghFetchMessages(true);
+                    }
+                };
+
+                document.addEventListener('DOMContentLoaded', function () {
+                    ghFetchMessages(false);
+                    setInterval(() => { if (!ghChatOpen) ghFetchMessages(false); }, 8000);
+                });
+            })();
+        </script>
+    }
+
+    @if (daDangNhap)
+    {
+        <form id="ghGlobalNotifTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+    }
 
     <!-- Khai báo các thư viện Script -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

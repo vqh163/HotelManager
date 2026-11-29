@@ -1,6 +1,7 @@
 using HotelManager.Data;
 using HotelManager.Helpers;
 using HotelManager.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,8 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         public bool LaMonGoiThem { get; set; } = false;
     }
 
+    // Chỉ Phục vụ Nhà hàng, Quản lý và Giám đốc mới được tạo order gọi món (chặn Thu ngân / Đầu bếp)
+    [Authorize(Roles = "Phục vụ Nhà hàng,Quản lý,Giám đốc")]
     public class GoiMonModel : PageModel
     {
         private readonly ApplicationDbContext _context;
@@ -77,9 +80,9 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
                 if (ban == null) return RedirectToPage("./SoDoBan");
                 BanNhaHang = ban;
 
-                // Truy vấn danh sách món ăn trực tiếp từ bảng DICH_VU (loại trừ dịch vụ nội bộ minibar/đền bù)
+                // Truy vấn danh sách món ăn nhà hàng từ bảng DICH_VU (loại trừ Minibar, Đền bù, Phụ thu nội bộ)
                 var query = _context.DICH_VU.AsNoTracking()
-                    .Where(d => d.LoaiDichVu != "Minibar" && d.LoaiDichVu != "Đền bù");
+                    .Where(d => d.LoaiDichVu == null || !HangSoHeThong.LoaiDichVuKhongPhaiNhaHang.Contains(d.LoaiDichVu));
 
                 if (!string.IsNullOrWhiteSpace(TuKhoaTimKiem))
                 {

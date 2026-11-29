@@ -61,7 +61,7 @@
             {
                 var phong = item.PhongInfo;
                 // Biến cờ xác định giao diện
-                string cardClass = item.IsAvailable ? "" : "opacity-50 bg-light";
+                string cardClass = item.IsAvailable ? "" : "opacity-75 bg-light";
                 string btnClass = item.IsAvailable ? "btn-outline-primary" : "btn-secondary disabled";
                 string btnText = item.IsAvailable ? "Xem chi tiết & Đặt phòng" : "Đã kín phòng ngày này";
 
@@ -83,7 +83,10 @@
                             <p class="text-muted small mb-3">@phong.MoTa</p>
 
                             <ul class="list-inline small text-secondary mb-4">
-                                <li class="list-inline-item me-3"><i class="bi bi-bed"></i> @phong.SoGiuong Giường</li>
+                                <li class="list-inline-item me-3 d-inline-flex align-items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h9A1.5 1.5 0 0 1 14 5.5V7h.5A1.5 1.5 0 0 1 16 8.5V12h-1.5v-1.5h-13V12H0V8.5A1.5 1.5 0 0 1 1.5 7H2V5.5ZM3.5 5a.5.5 0 0 0-.5.5V7h4.5V5.5a.5.5 0 0 0-.5-.5h-3.5Zm5.5 0a.5.5 0 0 0-.5.5V7H13V5.5a.5.5 0 0 0-.5-.5H9ZM1.5 8a.5.5 0 0 0-.5.5v1h14v-1a.5.5 0 0 0-.5-.5h-13Z"/></svg>
+                                    @phong.SoGiuong Giường
+                                </li>
                                 <li class="list-inline-item me-3"><i class="bi bi-arrows-fullscreen"></i> Tối đa @phong.SucChuaToiDa khách</li>
                                 <li class="list-inline-item"><i class="bi bi-wifi"></i> Wifi miễn phí</li>
                             </ul>

@@ -236,9 +236,9 @@
                             <span>Thuế VAT (10%)</span>
                             <span class="fw-bold text-dark" id="lblVAT">0 VND</span>
                         </div>
-                        <!-- HIỂN THỊ RÕ SỐ TIỀN GIẢM GIÁ KHI ÁP DỤNG VOUCHER -->
+                        <!-- HIỂN THỊ RÕ SỐ TIỀN GIẢM GIÁ KHI ÁP DỤNG VOUCHER / CHIẾT KHẤU VIP -->
                         <div class="d-flex justify-content-between mb-3 text-danger border-bottom pb-3" id="rowGiamGia">
-                            <span>Giảm giá (Voucher)</span>
+                            <span>Giảm giá (Voucher / VIP)</span>
                             <span class="fw-bold" id="lblGiamGia">-0 VND</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center">
@@ -258,7 +258,7 @@
                 @if (Model.LaThuNgan)
                 {
                     <!-- FORM ÁP DỤNG VOUCHER -->
-                    <form method="post" asp-page-handler="ApDungVoucher" class="mb-4" id="formVoucher">
+                    <form method="post" asp-page-handler="ApDungVoucher" class="mb-3" id="formVoucher">
                         <input type="hidden" name="maHoaDonVoucher" id="inputVoucherMaHD" />
                         <label class="form-label text-muted small fw-bold text-uppercase">Mã Giảm Giá / Voucher</label>
                         <div class="input-group">
@@ -266,6 +266,27 @@
                             <input type="text" name="maVoucher" id="inputMaVoucher" class="form-control border-start-0 border-end-0" placeholder="VD: HOLIDAY2024, VIP10..." />
                             <button class="btn text-primary fw-bold border-start-0 bg-white border" type="submit" id="btnApDungVoucher" disabled>Áp Dụng</button>
                         </div>
+                    </form>
+
+                    <!-- FORM ÁP DỤNG CHIẾT KHẤU HẠNG THÀNH VIÊN VIP (BẠC 3%, VÀNG 5%, KIM CƯƠNG 10%) -->
+                    <form method="post" asp-page-handler="ApDungUuDaiVip" class="mb-4" id="formUuDaiVip">
+                        <input type="hidden" name="maHoaDonVip" id="inputVipMaHD" />
+                        <label class="form-label text-muted small fw-bold text-uppercase">
+                            <i class="bi bi-gem text-warning me-1"></i> Chiết Khấu Hạng VIP (Bạc 3% · Vàng 5% · Kim cương 10%)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-person-badge text-warning"></i></span>
+                            <input type="text" name="tuKhoaKhachVip" id="inputTuKhoaVip" list="dsKhachVipOptions"
+                                   class="form-control border-start-0 border-end-0" placeholder="Nhập Số phòng / SĐT / CCCD..." />
+                            <button class="btn text-warning fw-bold border-start-0 bg-white border" type="submit" id="btnApDungVip" disabled>Áp VIP</button>
+                        </div>
+                        <datalist id="dsKhachVipOptions">
+                            @foreach (var item in Model.DanhSachGoiYVip)
+                            {
+                                var parts = item.Split('|', 2);
+                                <option value="@parts[0]" label="@(parts.Length > 1 ? parts[1] : parts[0])"></option>
+                            }
+                        </datalist>
                     </form>
 
                     <!-- NÚT GHI NỢ VÀO PHÒNG (BẬT MODAL XÁC NHẬN) -->
@@ -615,11 +636,15 @@
             const inputVoucher = document.getElementById('inputVoucherMaHD');
             if (inputVoucher) inputVoucher.value = maHD;
 
+            const inputVip = document.getElementById('inputVipMaHD');
+            if (inputVip) inputVip.value = maHD;
+
             const btnThanhToan = document.getElementById('btnThanhToanChot');
             const btnGhiNo = document.getElementById('btnGhiNoPhong');
             const btnQuetThe = document.getElementById('btnQuetThe');
             const btnGopBill = document.getElementById('btnGopBill');
             const btnApDungVoucher = document.getElementById('btnApDungVoucher');
+            const btnApDungVip = document.getElementById('btnApDungVip');
             const formHuyGop = document.getElementById('formHuyGopBill');
             const btnInLai = document.getElementById('btnInLai');
 
@@ -633,6 +658,7 @@
             }
             if (btnQuetThe) btnQuetThe.disabled = isPaidOrCanceled;
             if (btnApDungVoucher) btnApDungVoucher.disabled = isPaidOrCanceled;
+            if (btnApDungVip) btnApDungVip.disabled = isPaidOrCanceled;
             if (btnGopBill) btnGopBill.style.display = isPaidOrCanceled ? 'none' : 'inline-block';
             if (btnInLai) btnInLai.style.display = isPaidOrCanceled ? 'block' : 'none';
 
@@ -772,5 +798,16 @@
             document.getElementById('lblHuyHoaDonMaHD').innerText = currentSelectedMaHD;
             new bootstrap.Modal(document.getElementById('huyHoaDonModal')).show();
         }
+
+        // Tự động mở lại đúng hóa đơn vừa thao tác (sau khi áp dụng Voucher / Chiết khấu VIP)
+        document.addEventListener('DOMContentLoaded', function () {
+            const autoSelectMaHD = '@(TempData["SelectedMaHD"]?.ToString() ?? string.Empty)';
+            if (autoSelectMaHD) {
+                const targetRow = document.getElementById('row-hd-' + autoSelectMaHD);
+                if (targetRow) {
+                    targetRow.click();
+                }
+            }
+        });
     </script>
 }

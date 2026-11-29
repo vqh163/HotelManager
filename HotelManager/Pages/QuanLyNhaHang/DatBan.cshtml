@@ -88,14 +88,17 @@
                             <textarea asp-for="DatBanInfo.YeuCauDacBiet" class="form-control shadow-sm" rows="2" placeholder=""></textarea>
                         </div>
 
-                        <!-- 3 Nút bấm dưới cùng theo đúng thứ tự: Lưu thông tin, Hủy đặt bàn, Quay lại -->
+                        <!-- Các nút bấm dưới cùng: Chỉ hiển thị Hủy đặt bàn nếu bàn đã có lịch đặt trước -->
                         <div class="d-flex justify-content-end gap-2 pt-4 border-top mt-2">
                             <button type="submit" asp-page-handler="Luu" class="btn btn-success px-4 py-2 shadow-sm fw-bold">
                                 Lưu thông tin
                             </button>
-                            <button type="submit" asp-page-handler="HuyDatBan" class="btn btn-danger px-4 py-2 shadow-sm fw-bold" formnovalidate onclick="return confirm('Bạn có chắc chắn muốn HỦY ĐẶT BÀN này và trả bàn về trạng thái Trống?');">
-                                Hủy đặt bàn
-                            </button>
+                            @if (Model.DaDatTruoc)
+                            {
+                                <button type="submit" asp-page-handler="HuyDatBan" class="btn btn-danger px-4 py-2 shadow-sm fw-bold" formnovalidate onclick="return confirm('Bạn có chắc chắn muốn HỦY ĐẶT BÀN này và trả bàn về trạng thái Trống?');">
+                                    Hủy đặt bàn
+                                </button>
+                            }
                             <a asp-page="./SoDoBan" class="btn btn-light border px-4 py-2 text-muted shadow-sm fw-bold">
                                 Quay lại
                             </a>

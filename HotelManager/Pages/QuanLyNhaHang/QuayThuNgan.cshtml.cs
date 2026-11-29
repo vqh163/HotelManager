@@ -154,6 +154,7 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
         public List<LichSuThaoTacItem> LichSuThaoTac { get; set; } = new List<LichSuThaoTacItem>();
         public List<string> DanhSachSoPhongLuuTru { get; set; } = new List<string>();
         public List<PhongDangOOptionDto> DanhSachPhongDangO { get; set; } = new List<PhongDangOOptionDto>();
+        public List<string> DanhSachGoiYVip { get; set; } = new List<string>();
 
         // Số liệu phục vụ Báo cáo Quản lý
         public decimal TongDoanhThuDaThanhToan { get; set; }
@@ -223,6 +224,16 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                         .Select(p => p.SoPhong ?? p.MaPhong)
                         .ToListAsync();
                 }
+
+                // Gợi ý nhanh khách VIP (SĐT hoặc Số phòng đang lưu trú) cho Thu ngân áp dụng chiết khấu
+                var khachVipDb = await _context.KHACH_HANG.AsNoTracking()
+                    .Where(k => k.HangThanhVien == "Bạc" || k.HangThanhVien == "Vàng" || k.HangThanhVien == "Kim cương")
+                    .OrderByDescending(k => k.DiemThuong)
+                    .Take(30)
+                    .ToListAsync();
+                DanhSachGoiYVip = khachVipDb
+                    .Select(k => $"{(!string.IsNullOrWhiteSpace(k.SDT) ? k.SDT : k.MaKH)}|{k.HoTen} — Hạng {k.HangThanhVien} (-{HangSoHeThong.LayTyLeGiamGiaTheoHang(k.HangThanhVien) * 100:0}%)")
+                    .ToList();
 
                 // 2. Truy vấn danh sách hóa đơn nhà hàng, bàn và nhân viên bằng LINQ
                 var allHoaDonDb = await _context.HOA_DON_NHA_HANG.AsNoTracking()
@@ -383,12 +394,113 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
 
                 ThuNganDataStore.SaveLog(User.Identity?.Name ?? "Thu ngân", HangSoHeThong.VaiTroThuNgan,
                     "Áp dụng Voucher", hd.MaHoaDonNhaHang, $"Mã {code} - Giảm {soTienGiam:N0} VND");
+                TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
                 TempData["SuccessMessage"] = $"Đã áp dụng mã {code} cho hóa đơn {hd.MaHoaDonNhaHang} (Giảm {soTienGiam:N0} VND)!";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Lỗi áp dụng voucher cho hóa đơn {MaHD}", maHoaDonVoucher);
                 TempData["ErrorMessage"] = "Đã xảy ra lỗi hệ thống khi áp dụng mã giảm giá.";
+            }
+
+            return RedirectToPage();
+        }
+
+        // 1b. Áp dụng Chiết khấu Hạng thành viên VIP (Bạc 3%, Vàng 5%, Kim cương 10%) theo Số phòng đang ở / SĐT / CCCD
+        public async Task<IActionResult> OnPostApDungUuDaiVipAsync(string maHoaDonVip, string tuKhoaKhachVip)
+        {
+            if (!KiemTraLaThuNgan())
+            {
+                TempData["ErrorMessage"] = "Chỉ tài khoản Thu ngân mới có quyền áp dụng chiết khấu VIP!";
+                return RedirectToPage();
+            }
+
+            if (string.IsNullOrWhiteSpace(maHoaDonVip) || string.IsNullOrWhiteSpace(tuKhoaKhachVip))
+            {
+                TempData["SelectedMaHD"] = maHoaDonVip;
+                TempData["ErrorMessage"] = "Vui lòng chọn hóa đơn và nhập Số phòng đang ở, SĐT hoặc CCCD của khách thành viên!";
+                return RedirectToPage();
+            }
+
+            try
+            {
+                var hd = await _context.HOA_DON_NHA_HANG.FirstOrDefaultAsync(h => h.MaHoaDonNhaHang == maHoaDonVip);
+                if (hd == null || LaHoaDonDaChot(hd))
+                {
+                    TempData["ErrorMessage"] = "Hóa đơn không hợp lệ hoặc đã chốt thanh toán!";
+                    return RedirectToPage();
+                }
+
+                string q = tuKhoaKhachVip.Trim();
+                // Ưu tiên tra cứu theo Số phòng đang lưu trú (DANG_O) trước
+                var khach = await (from ct in _context.CHI_TIET_DAT_PHONG.AsNoTracking()
+                                   join dp in _context.DAT_PHONG.AsNoTracking() on ct.DAT_PHONGMaDatPhong equals dp.MaDatPhong
+                                   join p in _context.PHONG.AsNoTracking() on ct.PHONGMaPhong equals p.MaPhong
+                                   join kh in _context.KHACH_HANG.AsNoTracking() on dp.KHACH_HANGMaKH equals kh.MaKH
+                                   where dp.TrangThaiDatPhong == HangSoHeThong.DatPhongDangO
+                                      && (p.SoPhong == q || p.MaPhong == q || dp.MaDatPhong == q)
+                                   select kh).FirstOrDefaultAsync();
+
+                // Nếu không phải số phòng đang ở thì tra cứu trực tiếp theo SĐT / CCCD / Mã KH
+                if (khach == null)
+                {
+                    khach = await _context.KHACH_HANG.AsNoTracking()
+                        .FirstOrDefaultAsync(k => k.SDT == q || k.SoCCCD == q || k.MaKH == q);
+                }
+
+                if (khach == null)
+                {
+                    TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
+                    TempData["ErrorMessage"] = $"Không tìm thấy khách hàng hoặc phòng đang lưu trú khớp với '{q}'.";
+                    return RedirectToPage();
+                }
+
+                string hangHienTai = !string.IsNullOrWhiteSpace(khach.HangThanhVien)
+                    ? khach.HangThanhVien.Trim()
+                    : HangSoHeThong.XacDinhHangThanhVien(khach.DiemThuong ?? 0);
+                decimal tyLeGiam = HangSoHeThong.LayTyLeGiamGiaTheoHang(hangHienTai);
+
+                if (tyLeGiam <= 0m)
+                {
+                    TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
+                    TempData["ErrorMessage"] = $"Khách hàng {khach.HoTen} đang ở hạng '{hangHienTai}' (chưa đủ hạng Bạc/Vàng/Kim cương để hưởng chiết khấu VIP).";
+                    return RedirectToPage();
+                }
+
+                var dsMon = DocDanhSachMonTuJson(hd.DanhSachMonJson);
+                decimal tamTinh = dsMon.Sum(x => x.ThanhTien);
+                if (tamTinh == 0) tamTinh = hd.TongTienMonAn ?? 0m;
+
+                decimal phiPhucVu = Math.Round(tamTinh * HangSoHeThong.TyLePhiPhucVuNhaHang, 0);
+                decimal thueVAT = Math.Round(tamTinh * HangSoHeThong.TyLeThueVAT, 0);
+                decimal soTienGiam = Math.Round(tamTinh * tyLeGiam, 0);
+
+                hd.GiamGia = soTienGiam;
+                hd.PhiPhucVu = phiPhucVu;
+                hd.TienThueVAT = thueVAT;
+                hd.ThanhTien = Math.Max(0, tamTinh + phiPhucVu + thueVAT - soTienGiam);
+
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                    TenDangNhap = User.Identity?.Name ?? "Thu ngân",
+                    HanhDong = "Áp dụng chiết khấu VIP Nhà hàng",
+                    ChiTiet = $"HĐ {hd.MaHoaDonNhaHang} — Khách {khach.HoTen} ({khach.MaKH}) hạng {hangHienTai} (-{tyLeGiam * 100:0}%): Giảm {soTienGiam:N0} VND.",
+                    ThoiGian = DateTime.Now
+                });
+
+                await _context.SaveChangesAsync();
+
+                ThuNganDataStore.SaveLog(User.Identity?.Name ?? "Thu ngân", HangSoHeThong.VaiTroThuNgan,
+                    "Chiết khấu Hạng VIP", hd.MaHoaDonNhaHang, $"Khách {khach.HoTen} ({hangHienTai} -{tyLeGiam * 100:0}%) — Giảm {soTienGiam:N0} VND");
+                TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
+                TempData["SuccessMessage"] = $"Đã áp dụng ưu đãi VIP hạng {hangHienTai} (-{tyLeGiam * 100:0}%) cho khách {khach.HoTen} — Giảm {soTienGiam:N0} VND!";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi áp dụng chiết khấu VIP cho hóa đơn {MaHD}", maHoaDonVip);
+                TempData["SelectedMaHD"] = maHoaDonVip;
+                TempData["ErrorMessage"] = "Đã xảy ra lỗi hệ thống khi áp dụng chiết khấu VIP.";
             }
 
             return RedirectToPage();
@@ -749,24 +861,29 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                     "Thanh toán & Chốt hóa đơn", maHoaDonToPay, $"Đã thu {tongCong:N0} VND ({phuongThuc}) - Chuyển {soBanGiaiPhong} bàn sang Đang dọn dẹp");
                 TempData["SuccessMessage"] = $"Chốt thanh toán hóa đơn {maHoaDonToPay} ({tongCong:N0}đ - {phuongThuc}) thành công! Đã chuyển {soBanGiaiPhong} bàn sang Đang dọn dẹp.";
 
-                // Tạo thông tin mã VietQR hiển thị popup sau thanh toán
-                long soTien = Convert.ToInt64(Math.Round(tongCong));
-                string noiDungCk = $"Thanh toan HD {maHoaDonToPay}";
-                string bankId = "TPB";
-                string accountNo = "999988886666";
-                string accountName = "NHA HANG THU NGAN";
-                string qrUrl = $"https://img.vietqr.io/image/{bankId}-{accountNo}-compact2.png" +
-                               $"?amount={soTien}&addInfo={Uri.EscapeDataString(noiDungCk)}&accountName={Uri.EscapeDataString(accountName)}";
+                // Chỉ tạo thông tin mã VietQR khi phương thức thanh toán là Chuyển khoản / VietQR (không hiện khi thu Tiền mặt hoặc Quẹt thẻ)
+                bool laChuyenKhoanQr = phuongThuc.Contains("Chuyển khoản", StringComparison.OrdinalIgnoreCase)
+                                       || phuongThuc.Contains("QR", StringComparison.OrdinalIgnoreCase);
+                if (laChuyenKhoanQr)
+                {
+                    long soTien = Convert.ToInt64(Math.Round(tongCong));
+                    string noiDungCk = $"Thanh toan HD {maHoaDonToPay}";
+                    string bankId = "TPB";
+                    string accountNo = "999988886666";
+                    string accountName = "NHA HANG THU NGAN";
+                    string qrUrl = $"https://img.vietqr.io/image/{bankId}-{accountNo}-compact2.png" +
+                                   $"?amount={soTien}&addInfo={Uri.EscapeDataString(noiDungCk)}&accountName={Uri.EscapeDataString(accountName)}";
 
-                TempData["ShowQrPayment"] = "1";
-                TempData["QrThoiGian"] = DateTime.Now.Ticks.ToString();
-                TempData["QrMaHoaDon"] = maHoaDonToPay;
-                TempData["QrSoTien"] = $"{soTien:N0} VNĐ";
-                TempData["QrNoiDung"] = noiDungCk;
-                TempData["QrBankName"] = "TPBank - Ngân hàng Tiên Phong";
-                TempData["QrAccountNo"] = accountNo;
-                TempData["QrAccountName"] = accountName;
-                TempData["QrImageUrl"] = qrUrl;
+                    TempData["ShowQrPayment"] = "1";
+                    TempData["QrThoiGian"] = DateTime.Now.Ticks.ToString();
+                    TempData["QrMaHoaDon"] = maHoaDonToPay;
+                    TempData["QrSoTien"] = $"{soTien:N0} VNĐ";
+                    TempData["QrNoiDung"] = noiDungCk;
+                    TempData["QrBankName"] = "TPBank - Ngân hàng Tiên Phong";
+                    TempData["QrAccountNo"] = accountNo;
+                    TempData["QrAccountName"] = accountName;
+                    TempData["QrImageUrl"] = qrUrl;
+                }
             }
             catch (Exception ex)
             {

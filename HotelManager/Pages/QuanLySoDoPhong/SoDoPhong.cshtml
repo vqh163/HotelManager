@@ -158,6 +158,11 @@
                          data-occupants="@room.DanhSachKhachJson"
                          data-giaphong="@room.GiaDangApDung"
                          data-ngaydon="@room.NgayDonGanNhat"
+                         data-ngaytraiso="@room.NgayTraIso"
+                         data-sodem="@room.SoDemHienTai"
+                         data-phuthucisom="@room.PhuThuCheckInSomHienTai"
+                         data-phuthucotre="@room.PhuThuCheckOutTreHienTai"
+                         data-quagiocout="@room.QuaGioCheckOut.ToString().ToLower()"
                          data-chobp="@room.DangChoBuongPhongKiemTra.ToString().ToLower()"
                          data-bpdabaocao="@room.BuongPhongDaBaoCaoCheckout.ToString().ToLower()"
                          data-noidungbp="@room.NoiDungBaoCaoBuongPhong"
@@ -219,6 +224,20 @@
                                         <i class="bi bi-box-arrow-right me-1"></i>Về trước: @room.SoKhachDaRoiDiTruoc
                                     </span>
                                 }
+
+                                @if (room.QuaGioCheckOut)
+                                {
+                                    <span class="badge bg-warning text-danger border border-danger shadow-sm" style="font-size: 0.68rem;" title="Đã quá giờ Check-out dự kiến (@room.NgayTra?.ToString("dd/MM HH:mm"))">
+                                        <i class="bi bi-alarm-fill me-1"></i>Quá giờ trả
+                                    </span>
+                                }
+
+                                @if (room.PhuThuCheckInSomHienTai > 0 || room.PhuThuCheckOutTreHienTai > 0)
+                                {
+                                    <span class="badge bg-info text-dark border border-white" style="font-size: 0.66rem;" title="Có phụ thu Check-in sớm / Check-out trễ">
+                                        <i class="bi bi-clock-fill me-1"></i>Phụ thu giờ
+                                    </span>
+                                }
                             </div>
                         }
 
@@ -242,7 +261,7 @@
 </div>
 
 <!-- ========================================================================================= -->
-<!-- MODAL DÀNH RIÊNG CHO NHÂN VIÊN BUỒNG PHÒNG: HIỂN THỊ 3 LỰA CHỌN TÁC NGHIỆP RÕ RÀNG -->
+<!-- MODAL DÀNH RIÊNG CHO NHÂN VIÊN BUỒNG PHÒNG: HIỂN THỊ 4 LỰA CHỌN TÁC NGHIỆP RÕ RÀNG -->
 <!-- ========================================================================================= -->
 <div class="modal fade" id="housekeepingModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -252,7 +271,7 @@
                     <h5 class="modal-title fw-bold mb-0">
                         <i class="bi bi-stars me-2"></i>Tác Nghiệp Buồng Phòng - Phòng <span id="hkTitleRoomNo"></span>
                     </h5>
-                    <small class="opacity-75">Vui lòng chọn 1 trong 3 nghiệp vụ bên dưới hoặc nhấn Thoát ra</small>
+                    <small class="opacity-75">Vui lòng chọn 1 trong 4 nghiệp vụ bên dưới hoặc nhấn Thoát ra</small>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -267,16 +286,16 @@
                     </div>
                 </div>
 
-                <!-- MÀN HÌNH CHÍNH: HIỂN THỊ 3 LỰA CHỌN CHO BUỒNG PHÒNG -->
+                <!-- MÀN HÌNH CHÍNH: HIỂN THỊ 4 LỰA CHỌN CHO BUỒNG PHÒNG -->
                 <div id="hkMenuSelectionView">
                     <h6 class="fw-bold text-secondary text-center mb-3">CHỌN NGHIỆP VỤ BUỒNG PHÒNG CẦN THỰC HIỆN</h6>
                     <div class="row g-3">
                         <!-- Lựa chọn 1: Trạng thái phòng -->
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="card h-100 border-primary border-opacity-50 shadow-sm hk-option-card text-center p-3"
                                  onclick="selectHousekeepingOption('TrangThaiPhong')">
                                 <div class="card-body">
-                                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
                                         <i class="bi bi-stars fs-2"></i>
                                     </div>
                                     <h6 class="fw-bold text-primary">1. Trạng thái phòng</h6>
@@ -286,11 +305,11 @@
                         </div>
 
                         <!-- Lựa chọn 2: Báo cáo cho lễ tân -->
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="card h-100 border-success border-opacity-50 shadow-sm hk-option-card text-center p-3"
                                  onclick="selectHousekeepingOption('BaoCaoLeTan')">
                                 <div class="card-body">
-                                    <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                    <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
                                         <i class="bi bi-cup-straw fs-2"></i>
                                     </div>
                                     <h6 class="fw-bold text-success">2. Báo cáo cho lễ tân</h6>
@@ -300,15 +319,29 @@
                         </div>
 
                         <!-- Lựa chọn 3: Báo cáo sự cố kỹ thuật -->
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="card h-100 border-danger border-opacity-50 shadow-sm hk-option-card text-center p-3"
                                  onclick="selectHousekeepingOption('BaoCaoKyThuat')">
                                 <div class="card-body">
-                                    <div class="rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                    <div class="rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
                                         <i class="bi bi-tools fs-2"></i>
                                     </div>
                                     <h6 class="fw-bold text-danger">3. Báo cáo sự cố kỹ thuật</h6>
                                     <p class="small text-muted mb-0">Tạo phiếu báo cáo hỏng hóc thiết bị đính kèm hình ảnh gửi bộ phận Kỹ thuật.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lựa chọn 4: Báo cáo đồ thất lạc (Gửi ngay về Quầy Lễ tân) -->
+                        <div class="col-md-6">
+                            <div class="card h-100 border-warning border-opacity-75 shadow-sm hk-option-card text-center p-3"
+                                 onclick="selectHousekeepingOption('BaoCaoDoThatLac')">
+                                <div class="card-body">
+                                    <div class="rounded-circle bg-warning bg-opacity-25 text-warning d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                                        <i class="bi bi-bag-heart-fill fs-2"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-warning-emphasis">4. Báo cáo đồ thất lạc</h6>
+                                    <p class="small text-muted mb-0">Chụp ảnh & mô tả đồ khách bỏ quên tại phòng gửi ngay về Quầy Lễ tân lưu giữ & tra cứu.</p>
                                 </div>
                             </div>
                         </div>
@@ -324,7 +357,7 @@
                             <i class="bi bi-1-circle-fill me-1"></i> Trạng Thái Phòng Hiện Tại
                         </h6>
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHousekeepingMainMenu()">
-                            <i class="bi bi-arrow-left me-1"></i>Quay lại 3 lựa chọn
+                            <i class="bi bi-arrow-left me-1"></i>Quay lại 4 lựa chọn
                         </button>
                     </div>
 
@@ -360,7 +393,7 @@
                             <i class="bi bi-2-circle-fill me-1"></i> Báo Cáo Cho Lễ Tân (Bản Tiêu Thụ Minibar)
                         </h6>
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHousekeepingMainMenu()">
-                            <i class="bi bi-arrow-left me-1"></i>Quay lại 3 lựa chọn
+                            <i class="bi bi-arrow-left me-1"></i>Quay lại 4 lựa chọn
                         </button>
                     </div>
 
@@ -479,7 +512,7 @@
                             <i class="bi bi-3-circle-fill me-1"></i> Phiếu Báo Cáo Kỹ Thuật (UC_07)
                         </h6>
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHousekeepingMainMenu()">
-                            <i class="bi bi-arrow-left me-1"></i>Quay lại 3 lựa chọn
+                            <i class="bi bi-arrow-left me-1"></i>Quay lại 4 lựa chọn
                         </button>
                     </div>
 
@@ -509,6 +542,70 @@
                         <div class="d-flex justify-content-end">
                             <button type="submit" class="btn btn-danger fw-bold px-4 py-2 rounded-pill shadow-sm">
                                 <i class="bi bi-tools me-1"></i> Gửi Phiếu Cho Nhân Viên Kỹ Thuật
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- CHI TIẾT LỰA CHỌN 4: BÁO CÁO ĐỒ THẤT LẠC (GỬI THÔNG TIN & ẢNH VỀ LỄ TÂN) -->
+                <!-- ========================================================================= -->
+                <div id="hkViewOption4" class="card border-0 shadow-sm p-4" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <h6 class="fw-bold text-warning-emphasis mb-0">
+                            <i class="bi bi-4-circle-fill text-warning me-1"></i> Phiếu Báo Cáo Đồ Thất Lạc (Gửi Về Lễ Tân)
+                        </h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHousekeepingMainMenu()">
+                            <i class="bi bi-arrow-left me-1"></i>Quay lại 4 lựa chọn
+                        </button>
+                    </div>
+
+                    <form method="post" asp-page-handler="BaoCaoDoThatLac" enctype="multipart/form-data">
+                        <input type="hidden" name="MaPhongBuongPhong" id="inputMaPhongBP_Opt4" />
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-7">
+                                <label asp-for="TenDoVatTL" class="form-label small fw-semibold mb-1">Tên đồ vật phát hiện <span class="text-danger">*</span></label>
+                                <input type="text" asp-for="TenDoVatTL" id="inputTenDoVatTL" class="form-control form-control-sm" required
+                                       placeholder="VD: Điện thoại iPhone 15, Ví da màu nâu, Đồng hồ dây kim loại..." />
+                            </div>
+                            <div class="col-md-5">
+                                <label asp-for="LoaiDoVatTL" class="form-label small fw-semibold mb-1">Phân loại đồ vật <span class="text-danger">*</span></label>
+                                <select asp-for="LoaiDoVatTL" class="form-select form-select-sm">
+                                    <option value="Thiết bị điện tử">Thiết bị điện tử</option>
+                                    <option value="Giấy tờ tùy thân">Giấy tờ tùy thân</option>
+                                    <option value="Ví / Tiền mặt">Ví / Tiền mặt</option>
+                                    <option value="Trang sức / Đồng hồ">Trang sức / Đồng hồ</option>
+                                    <option value="Quần áo / Phụ kiện">Quần áo / Phụ kiện</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ViTriTimThayTL" class="form-label small fw-semibold mb-1">Vị trí tìm thấy trong phòng</label>
+                            <input type="text" asp-for="ViTriTimThayTL" id="inputViTriTimThayTL" class="form-control form-control-sm"
+                                   placeholder="VD: Dưới gối giường, Trong két sắt, Trên bàn trang điểm, Phòng tắm..." />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MoTaDoThatLacTL" class="form-label small fw-semibold mb-1">Mô tả chi tiết đặc điểm nhận dạng <span class="text-danger">*</span></label>
+                            <textarea asp-for="MoTaDoThatLacTL" id="inputMoTaDoThatLacTL" class="form-control form-control-sm" rows="3" required
+                                      placeholder="Mô tả màu sắc, thương hiệu, tình trạng đồ vật để Lễ tân dễ đối chiếu khi khách tới hỏi..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="AnhDoThatLacTL" class="form-label small fw-semibold mb-1">Hình ảnh đồ thất lạc đính kèm</label>
+                            <input type="file" asp-for="AnhDoThatLacTL" id="fileAnhDoThatLacTL" class="form-control form-control-sm" accept="image/*"
+                                   onchange="previewFile(this, 'prevAnhDoThatLacTL')" />
+                            <div class="mt-2">
+                                <img id="prevAnhDoThatLacTL" class="img-thumbnail rounded-3 shadow-sm" style="max-height: 120px; display: none;" alt="Xem trước ảnh đồ thất lạc" />
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-warning text-dark fw-bold px-4 py-2 rounded-pill shadow-sm">
+                                <i class="bi bi-send-check-fill me-1"></i> Gửi Báo Cáo Đồ Thất Lạc Về Lễ Tân
                             </button>
                         </div>
                     </form>
@@ -736,6 +833,136 @@
                         </div>
                     }
 
+                    <!-- KHUNG NGHIỆP VỤ GIA HẠN LƯU TRÚ & PHỤ THU CHECK-IN SỚM / CHECK-OUT TRỄ (UC_04) -->
+                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
+                    {
+                        <div id="stayExtensionContainer" class="mt-3 p-3 rounded-3 border border-warning shadow-sm" style="display: none; background-color: #fffcf0;">
+                            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-warning border-opacity-50">
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0">
+                                        <i class="bi bi-calendar2-plus-fill text-warning me-1"></i> Gia hạn lưu trú & Phụ thu Check-in sớm / Check-out trễ (UC_04)
+                                    </h6>
+                                    <small class="text-muted">Tự động kiểm tra trùng lịch đặt phòng tương lai và hạch toán phụ thu trực tiếp vào Hóa đơn Check-out.</small>
+                                </div>
+                                <button type="button" class="btn-close" onclick="toggleStayExtensionForm(false)"></button>
+                            </div>
+
+                            <!-- Trạng thái phụ thu hiện có của phòng -->
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="badge bg-white text-dark border">
+                                    <i class="bi bi-moon-stars me-1 text-primary"></i>Số đêm hiện tại: <strong id="lblExtSoDemHienTai">1</strong> đêm
+                                </span>
+                                <span class="badge bg-white text-dark border">
+                                    <i class="bi bi-cash me-1 text-success"></i>Giá phòng: <strong id="lblExtGiaPhong">0 đ</strong>/đêm
+                                </span>
+                                <span class="badge bg-white text-dark border">
+                                    <i class="bi bi-sunrise me-1 text-warning"></i>Phụ thu CI sớm: <strong id="lblExtPhuThuCISom" class="text-danger">0 đ</strong>
+                                </span>
+                                <span class="badge bg-white text-dark border">
+                                    <i class="bi bi-sunset me-1 text-danger"></i>Phụ thu CO trễ: <strong id="lblExtPhuThuCOTre" class="text-danger">0 đ</strong>
+                                </span>
+                            </div>
+
+                            <!-- Tabs chuyển giữa Gia hạn lưu trú & Phụ thu giờ -->
+                            <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active fw-bold small py-2" id="tabBtnExtendStay" data-bs-toggle="pill" data-bs-target="#paneExtendStay" type="button" role="tab">
+                                        <i class="bi bi-calendar-range me-1"></i> 1. Gia hạn thêm ngày ở
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link fw-bold small py-2" id="tabBtnTimeSurcharge" data-bs-toggle="pill" data-bs-target="#paneTimeSurcharge" type="button" role="tab">
+                                        <i class="bi bi-clock-history me-1"></i> 2. Phụ thu Check-out trễ / Check-in sớm
+                                    </button>
+                                </li>
+                            </ul>
+
+                            <div class="tab-content">
+                                <!-- TAB 1: GIA HẠN LƯU TRÚ -->
+                                <div class="tab-pane fade show active" id="paneExtendStay" role="tabpanel">
+                                    <form method="post" asp-page-handler="GiaHanLuuTru">
+                                        <input type="hidden" asp-for="MaPhongGiaHan" id="inputMaPhongGiaHan" />
+                                        <div class="row g-3">
+                                            <div class="col-md-5">
+                                                <label class="form-label small fw-bold mb-1">Ngày trả phòng mới <span class="text-danger">*</span></label>
+                                                <input type="date" asp-for="NgayTraMoiGiaHan" id="inputNgayTraMoiGiaHan" class="form-control form-control-sm fw-bold" required onchange="recalculateExtensionPreview()" />
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label small fw-bold mb-1">Giờ trả dự kiến</label>
+                                                <select asp-for="GioTraMoiGiaHan" id="selectGioTraMoiGiaHan" class="form-select form-select-sm">
+                                                    <option value="12:00">12:00 (Chuẩn)</option>
+                                                    <option value="15:00">15:00 (Trễ 30%)</option>
+                                                    <option value="18:00">18:00 (Trễ 50%)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-bold mb-1">Dự kiến phát sinh</label>
+                                                <div class="form-control form-control-sm bg-white fw-bold text-success" id="lblExtPreviewMoney">+1 đêm (+0 đ)</div>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-semibold mb-1">Ghi chú gia hạn (tùy chọn)</label>
+                                                <input type="text" asp-for="GhiChuGiaHan" class="form-control form-control-sm" placeholder="VD: Khách gia hạn thêm 2 đêm công tác, đã báo giá giữ nguyên..." />
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-end gap-2 mt-3">
+                                            <button type="button" class="btn btn-sm btn-secondary px-3" onclick="toggleStayExtensionForm(false)">Đóng</button>
+                                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-4 shadow-sm">
+                                                <i class="bi bi-check2-circle me-1"></i> Xác nhận Gia hạn lưu trú
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <!-- TAB 2: PHỤ THU CHECK-OUT TRỄ / CHECK-IN SỚM -->
+                                <div class="tab-pane fade" id="paneTimeSurcharge" role="tabpanel">
+                                    <form method="post" asp-page-handler="CapNhatPhuThuGio">
+                                        <input type="hidden" asp-for="MaPhongPhuThu" id="inputMaPhongPhuThu" />
+                                        <div class="row g-3">
+                                            <div class="col-md-5">
+                                                <label class="form-label small fw-bold mb-1">Loại phụ thu giờ <span class="text-danger">*</span></label>
+                                                <select asp-for="LoaiPhuThuGio" id="selectLoaiPhuThuGio" class="form-select form-select-sm" onchange="recalculateSurchargePreview()">
+                                                    <option value="PT_CO_TRE">Phụ thu Check-out trễ (Sau 12:15)</option>
+                                                    <option value="PT_CI_SOM">Phụ thu Check-in sớm (Trước 14:00)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small fw-bold mb-1">Mức áp dụng <span class="text-danger">*</span></label>
+                                                <select asp-for="PhanTramPhuThuGio" id="selectPhanTramPhuThuGio" class="form-select form-select-sm fw-bold" onchange="recalculateSurchargePreview()">
+                                                    <option value="0">0% — Miễn phí (VIP) / Gỡ phụ thu</option>
+                                                    <option value="30">30% — Khung 12:15-15:00 / 09:00-14:00</option>
+                                                    <option value="50">50% — Khung 15:00-18:00 / 06:00-09:00</option>
+                                                    <option value="100">100% — Sau 18:00 / Trước 06:00</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label small fw-bold mb-1">Số tiền phụ thu</label>
+                                                <div class="form-control form-control-sm bg-white fw-bold text-danger" id="lblTienPhuThuGioPreview">0 đ</div>
+                                            </div>
+                                            <div class="col-12" id="boxCapNhatGioTraTre">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" asp-for="CapNhatGioTraDuKien" id="chkCapNhatGioTraDuKien" checked />
+                                                    <label class="form-check-label small" for="chkCapNhatGioTraDuKien">
+                                                        Tự động lùi mốc <strong>Giờ trả dự kiến</strong> tương ứng (30% → 15:00, 50% → 18:00, 100% → 22:00) & kiểm tra trùng khách nhận phòng kế tiếp.
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-semibold mb-1">Lý do áp dụng / miễn giảm (Ghi nhật ký hệ thống)</label>
+                                                <input type="text" asp-for="LyDoPhuThuGio" class="form-control form-control-sm" placeholder="VD: Khách chuyến bay tối xin trả phòng 17:30 / Miễn phí khách VIP Kim Cương..." />
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-end gap-2 mt-3">
+                                            <button type="button" class="btn btn-sm btn-secondary px-3" onclick="toggleStayExtensionForm(false)">Đóng</button>
+                                            <button type="submit" class="btn btn-sm btn-danger fw-bold px-4 shadow-sm">
+                                                <i class="bi bi-save me-1"></i> Lưu Phụ thu vào Hóa đơn
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
                     <!-- KHUNG XỬ LÝ KỊCH BẢN A & KỊCH BẢN B: KHÁCH VỀ TRƯỚC & ĐỔI NGƯỜI ĐẠI DIỆN -->
                     @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
                     {
@@ -907,6 +1134,30 @@
                                         <img id="prevBookedBack" class="img-thumbnail mt-1" style="max-height: 70px; display: none;" />
                                     </div>
                                 </div>
+                                <!-- Phụ thu Check-in sớm (tự động nhận diện khung giờ < 14:00) -->
+                                <div class="p-2 px-3 mb-3 bg-white rounded-3 border border-warning">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-1">
+                                        <span class="small fw-bold text-dark"><i class="bi bi-sunrise-fill text-warning me-1"></i>Phụ thu Check-in sớm (Giờ chuẩn: 14:00)</span>
+                                        <span class="badge bg-light text-dark border small" id="hintEarlyCheckInBooked">Đang kiểm tra giờ...</span>
+                                    </div>
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-md-5">
+                                            <select name="phanTramPhuThuCheckInSom" id="selectEarlyCheckInBooked" class="form-select form-select-sm fw-semibold" onchange="updateEarlyCheckInPreview('selectEarlyCheckInBooked', 'amountEarlyCheckInBooked')">
+                                                <option value="0">0% — Đúng giờ (>= 14:00) / Miễn phí VIP</option>
+                                                <option value="30">30% — Check-in sớm (09:00 - 14:00)</option>
+                                                <option value="50">50% — Check-in sớm (06:00 - 09:00)</option>
+                                                <option value="100">100% — Check-in sớm (Trước 06:00)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <input type="text" name="lyDoPhuThuCheckInSom" class="form-control form-control-sm" placeholder="Ghi chú (VD: Miễn phí VIP)..." />
+                                        </div>
+                                        <div class="col-md-3 text-end">
+                                            <span class="small text-muted d-block">Phụ thu:</span>
+                                            <strong class="text-danger" id="amountEarlyCheckInBooked">0 đ</strong>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="d-flex justify-content-end">
                                     <button type="submit" class="btn btn-warning text-dark fw-bold px-4 shadow-sm">
                                         <i class="bi bi-box-arrow-in-right me-1"></i> Xác nhận Check-in nhận phòng
@@ -995,9 +1246,34 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
+                            <div class="mb-2">
                                 <label class="form-label small fw-semibold mb-1">Ghi chú</label>
                                 <input type="text" name="ghiChuWalkIn" class="form-control form-control-sm" placeholder="Khách vãng lai nhận phòng trực tiếp..." />
+                            </div>
+
+                            <!-- Phụ thu Check-in sớm cho Walk-in (trước 14:00) -->
+                            <div class="p-2 px-3 mb-3 bg-light rounded-3 border border-success border-opacity-50">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-dark"><i class="bi bi-sunrise-fill text-warning me-1"></i>Phụ thu Check-in sớm (Giờ chuẩn: 14:00)</span>
+                                    <span class="badge bg-white text-dark border small" id="hintEarlyCheckInWalkIn">Đang kiểm tra giờ...</span>
+                                </div>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-5">
+                                        <select name="phanTramPhuThuCheckInSom" id="selectEarlyCheckInWalkIn" class="form-select form-select-sm fw-semibold" onchange="updateEarlyCheckInPreview('selectEarlyCheckInWalkIn', 'amountEarlyCheckInWalkIn')">
+                                            <option value="0">0% — Đúng giờ (>= 14:00) / Miễn phí</option>
+                                            <option value="30">30% — Check-in sớm (09:00 - 14:00)</option>
+                                            <option value="50">50% — Check-in sớm (06:00 - 09:00)</option>
+                                            <option value="100">100% — Check-in sớm (Trước 06:00)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" name="lyDoPhuThuCheckInSom" class="form-control form-control-sm" placeholder="Ghi chú phụ thu..." />
+                                    </div>
+                                    <div class="col-md-3 text-end">
+                                        <span class="small text-muted d-block">Phụ thu:</span>
+                                        <strong class="text-danger" id="amountEarlyCheckInWalkIn">0 đ</strong>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="d-flex justify-content-end gap-2">
@@ -1029,7 +1305,7 @@
             <div class="modal-footer bg-white border-top px-4 pb-4 pt-3">
                 <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal" onclick="stopLiveCamera()">Đóng</button>
 
-                @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Sales"))
+                @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc") || User.IsInRole("Sales"))
                 {
                     <a href="#" id="btnDatPhong" class="btn btn-primary fw-bold px-3" style="display: none;">
                         <i class="bi bi-calendar-plus me-1"></i> Đặt phòng
@@ -1037,6 +1313,10 @@
 
                     <button type="button" id="btnShowWalkIn" class="btn btn-success fw-bold px-3 shadow-sm" style="display: none;" onclick="toggleWalkInForm(true)">
                         <i class="bi bi-person-walking me-1"></i> Check-in Khách vãng lai
+                    </button>
+
+                    <button type="button" id="btnShowStayExtension" class="btn btn-warning text-dark fw-bold px-3 shadow-sm" style="display: none;" onclick="toggleStayExtensionForm(true)">
+                        <i class="bi bi-calendar2-plus me-1"></i> Gia hạn / Phụ thu giờ
                     </button>
 
                     <button type="button" id="btnShowRoomTransfer" class="btn btn-info text-dark fw-bold px-3 shadow-sm" style="display: none;" onclick="toggleRoomTransferForm(true)">
@@ -1071,6 +1351,10 @@
         let currentRoomMaxCapacity = 4;
         let currentRoomCheckedIn = 1;
         let currentRoomOccupants = [];
+        let currentRoomNgayTraIso = '';
+        let currentRoomSoDem = 1;
+        let currentRoomPhuThuCISom = 0;
+        let currentRoomPhuThuCOTre = 0;
 
         function updateLiveClock() {
             const now = new Date();
@@ -1086,11 +1370,15 @@
 
             const urlParams = new URLSearchParams(window.location.search);
             const openRoomId = urlParams.get('openRoom');
+            const openPanel = urlParams.get('openPanel');
             if (openRoomId) {
                 const targetCard = document.querySelector(`.card[data-maphong="${openRoomId}"]`);
                 if (targetCard) {
                     targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     targetCard.click();
+                    if (openPanel === 'extend') {
+                        setTimeout(function () { toggleStayExtensionForm(true); }, 250);
+                    }
                     window.history.replaceState({}, document.title, window.location.pathname);
                 }
             }
@@ -1127,13 +1415,17 @@
         }
 
         // =========================================================================
-        // LOGIC MODAL 3 LỰA CHỌN DÀNH CHO NHÂN VIÊN BUỒNG PHÒNG
+        // LOGIC MODAL 4 LỰA CHỌN DÀNH CHO NHÂN VIÊN BUỒNG PHÒNG
         // =========================================================================
         function openHousekeepingModal(cardElement, maPhong, soPhong, trangThaiLuuTru, trangThaiVeSinh) {
             document.getElementById('hkTitleRoomNo').innerText = soPhong;
             document.getElementById('inputMaPhongBP_Opt1').value = maPhong;
             document.getElementById('inputMaPhongBP_Opt2').value = maPhong;
             document.getElementById('inputMaPhongBP_Opt3').value = maPhong;
+            const opt4Input = document.getElementById('inputMaPhongBP_Opt4');
+            if (opt4Input) opt4Input.value = maPhong;
+            const prevTL = document.getElementById('prevAnhDoThatLacTL');
+            if (prevTL) { prevTL.src = ''; prevTL.style.display = 'none'; }
 
             const ngayDon = cardElement ? (cardElement.getAttribute('data-ngaydon') || 'Chưa ghi nhận') : 'Chưa ghi nhận';
             const dangChoBP = cardElement && cardElement.getAttribute('data-chobp') === 'true';
@@ -1185,6 +1477,8 @@
             document.getElementById('hkViewOption1').style.display = 'none';
             document.getElementById('hkViewOption2').style.display = 'none';
             document.getElementById('hkViewOption3').style.display = 'none';
+            const opt4 = document.getElementById('hkViewOption4');
+            if (opt4) opt4.style.display = 'none';
         }
 
         function selectHousekeepingOption(optionName) {
@@ -1192,6 +1486,8 @@
             document.getElementById('hkViewOption1').style.display = (optionName === 'TrangThaiPhong') ? 'block' : 'none';
             document.getElementById('hkViewOption2').style.display = (optionName === 'BaoCaoLeTan') ? 'block' : 'none';
             document.getElementById('hkViewOption3').style.display = (optionName === 'BaoCaoKyThuat') ? 'block' : 'none';
+            const opt4 = document.getElementById('hkViewOption4');
+            if (opt4) opt4.style.display = (optionName === 'BaoCaoDoThatLac') ? 'block' : 'none';
         }
 
         // BỔ SUNG: Hàm khóa chặt số lượng tiêu thụ Minibar không nhận số âm
@@ -1270,6 +1566,9 @@
         function toggleWalkInForm(show) {
             const formContainer = document.getElementById('walkInFormContainer');
             if (formContainer) formContainer.style.display = show ? 'block' : 'none';
+            if (show) {
+                initEarlyCheckInSurcharge('selectEarlyCheckInWalkIn', 'hintEarlyCheckInWalkIn', 'amountEarlyCheckInWalkIn');
+            }
             if (!show) stopLiveCamera();
         }
 
@@ -1279,6 +1578,7 @@
             if (show) {
                 closeEarlyLeaveForm();
                 toggleRoomTransferForm(false);
+                toggleStayExtensionForm(false);
             }
             if (!show) stopLiveCamera();
         }
@@ -1295,6 +1595,7 @@
             if (show) {
                 toggleCompanionForm(false);
                 closeEarlyLeaveForm();
+                toggleStayExtensionForm(false);
                 document.getElementById('inputMaPhongCuDoi').value = currentRoomMaPhong;
                 document.getElementById('lblGiaPhongCuTransfer').value = currentRoomGiaHienTai.toLocaleString('vi-VN') + ' đ/đêm';
                 document.getElementById('inputGiaApDungPhongMoi').value = currentRoomGiaHienTai;
@@ -1305,6 +1606,139 @@
             } else {
                 container.style.display = 'none';
             }
+        }
+
+        // === LOGIC GIA HẠN LƯU TRÚ & PHỤ THU CHECK-IN SỚM / CHECK-OUT TRỄ (UC_04) ===
+        function toggleStayExtensionForm(show) {
+            const container = document.getElementById('stayExtensionContainer');
+            if (!container) return;
+
+            if (show) {
+                toggleCompanionForm(false);
+                closeEarlyLeaveForm();
+                toggleRoomTransferForm(false);
+
+                const inpMaGH = document.getElementById('inputMaPhongGiaHan');
+                const inpMaPT = document.getElementById('inputMaPhongPhuThu');
+                if (inpMaGH) inpMaGH.value = currentRoomMaPhong;
+                if (inpMaPT) inpMaPT.value = currentRoomMaPhong;
+
+                const lblSoDem = document.getElementById('lblExtSoDemHienTai');
+                const lblGia = document.getElementById('lblExtGiaPhong');
+                const lblCI = document.getElementById('lblExtPhuThuCISom');
+                const lblCO = document.getElementById('lblExtPhuThuCOTre');
+                if (lblSoDem) lblSoDem.innerText = currentRoomSoDem;
+                if (lblGia) lblGia.innerText = currentRoomGiaHienTai.toLocaleString('vi-VN') + ' đ';
+                if (lblCI) lblCI.innerText = currentRoomPhuThuCISom.toLocaleString('vi-VN') + ' đ';
+                if (lblCO) lblCO.innerText = currentRoomPhuThuCOTre.toLocaleString('vi-VN') + ' đ';
+
+                const inpNgayMoi = document.getElementById('inputNgayTraMoiGiaHan');
+                if (inpNgayMoi) {
+                    const baseDate = currentRoomNgayTraIso ? new Date(currentRoomNgayTraIso + 'T00:00:00') : new Date();
+                    const nextDay = new Date(baseDate.getTime());
+                    nextDay.setDate(nextDay.getDate() + 1);
+                    const pad = n => String(n).padStart(2, '0');
+                    const nextDayIso = `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`;
+                    inpNgayMoi.min = currentRoomNgayTraIso || nextDayIso;
+                    inpNgayMoi.value = nextDayIso;
+                }
+
+                // Tự động gợi ý % phụ thu Check-out trễ theo đồng hồ hệ thống
+                const selPct = document.getElementById('selectPhanTramPhuThuGio');
+                if (selPct) {
+                    const now = new Date();
+                    const mins = now.getHours() * 60 + now.getMinutes();
+                    let suggested = 30;
+                    if (mins > 18 * 60) suggested = 100;
+                    else if (mins > 15 * 60) suggested = 50;
+                    else if (mins > 12 * 60 + 15) suggested = 30;
+                    else suggested = 30;
+                    selPct.value = String(suggested);
+                }
+
+                recalculateExtensionPreview();
+                recalculateSurchargePreview();
+                container.style.display = 'block';
+                container.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function recalculateExtensionPreview() {
+            const inpNgayMoi = document.getElementById('inputNgayTraMoiGiaHan');
+            const lblMoney = document.getElementById('lblExtPreviewMoney');
+            if (!inpNgayMoi || !lblMoney) return;
+
+            if (!inpNgayMoi.value || !currentRoomNgayTraIso) {
+                lblMoney.innerText = 'Chọn ngày trả mới';
+                return;
+            }
+            const dCu = new Date(currentRoomNgayTraIso + 'T00:00:00');
+            const dMoi = new Date(inpNgayMoi.value + 'T00:00:00');
+            const diffDays = Math.round((dMoi - dCu) / (1000 * 60 * 60 * 24));
+            if (diffDays <= 0) {
+                lblMoney.innerText = 'Cùng ngày (Lùi giờ trả)';
+                lblMoney.className = 'form-control form-control-sm bg-white fw-bold text-warning';
+            } else {
+                const extra = diffDays * currentRoomGiaHienTai;
+                lblMoney.innerText = `+${diffDays} đêm (+${extra.toLocaleString('vi-VN')} đ)`;
+                lblMoney.className = 'form-control form-control-sm bg-white fw-bold text-success';
+            }
+        }
+
+        function recalculateSurchargePreview() {
+            const selLoai = document.getElementById('selectLoaiPhuThuGio');
+            const selPct = document.getElementById('selectPhanTramPhuThuGio');
+            const lblTien = document.getElementById('lblTienPhuThuGioPreview');
+            const boxGio = document.getElementById('boxCapNhatGioTraTre');
+            if (!selPct || !lblTien) return;
+
+            const pct = parseInt(selPct.value, 10) || 0;
+            const amount = Math.round(currentRoomGiaHienTai * pct / 100);
+            lblTien.innerText = amount.toLocaleString('vi-VN') + ' đ';
+
+            if (boxGio && selLoai) {
+                boxGio.style.display = (selLoai.value === 'PT_CO_TRE' && pct > 0) ? 'block' : 'none';
+            }
+        }
+
+        function initEarlyCheckInSurcharge(selectId, hintId, amountId) {
+            const sel = document.getElementById(selectId);
+            const hint = document.getElementById(hintId);
+            if (!sel) return;
+
+            const now = new Date();
+            const h = now.getHours();
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const hhmm = `${String(h).padStart(2, '0')}:${m}`;
+
+            let suggested = 0;
+            if (h < 6) suggested = 100;
+            else if (h < 9) suggested = 50;
+            else if (h < 14) suggested = 30;
+            else suggested = 0;
+
+            sel.value = String(suggested);
+            if (hint) {
+                if (suggested > 0) {
+                    hint.className = 'badge bg-warning text-dark small';
+                    hint.innerText = `Hiện tại ${hhmm} (< 14:00) → Gợi ý phụ thu ${suggested}%`;
+                } else {
+                    hint.className = 'badge bg-success bg-opacity-10 text-success border border-success small';
+                    hint.innerText = `Hiện tại ${hhmm} (>= 14:00) → Đúng giờ chuẩn (0%)`;
+                }
+            }
+            updateEarlyCheckInPreview(selectId, amountId);
+        }
+
+        function updateEarlyCheckInPreview(selectId, amountId) {
+            const sel = document.getElementById(selectId);
+            const lbl = document.getElementById(amountId);
+            if (!sel || !lbl) return;
+            const pct = parseInt(sel.value, 10) || 0;
+            const amount = Math.round(currentRoomGiaHienTai * pct / 100);
+            lbl.innerText = amount.toLocaleString('vi-VN') + ' đ';
         }
 
         function recalculateTransferPrice() {
@@ -1631,6 +2065,10 @@
             currentRoomMaPhong = maPhong;
             currentRoomKhachDaiDien = khachHang || '';
             currentRoomGiaHienTai = cardElement ? (parseFloat(cardElement.getAttribute('data-giaphong')) || 0) : 0;
+            currentRoomNgayTraIso = cardElement ? (cardElement.getAttribute('data-ngaytraiso') || '') : '';
+            currentRoomSoDem = cardElement ? (parseInt(cardElement.getAttribute('data-sodem'), 10) || 1) : 1;
+            currentRoomPhuThuCISom = cardElement ? (parseFloat(cardElement.getAttribute('data-phuthucisom')) || 0) : 0;
+            currentRoomPhuThuCOTre = cardElement ? (parseFloat(cardElement.getAttribute('data-phuthucotre')) || 0) : 0;
 
             const bpDaBaoCao = cardElement && cardElement.getAttribute('data-bpdabaocao') === 'true';
             const noiDungBP = cardElement ? (cardElement.getAttribute('data-noidungbp') || '') : '';
@@ -1678,6 +2116,7 @@
             toggleCompanionForm(false);
             closeEarlyLeaveForm();
             toggleRoomTransferForm(false);
+            toggleStayExtensionForm(false);
 
             const customerDiv = document.getElementById('rdCustomerInfo');
             const occupantsSection = document.getElementById('rdOccupantsSection');
@@ -1704,6 +2143,7 @@
 
             const btnDatPhong = document.getElementById('btnDatPhong');
             const btnShowWalkIn = document.getElementById('btnShowWalkIn');
+            const btnShowStayExtension = document.getElementById('btnShowStayExtension');
             const btnShowRoomTransfer = document.getElementById('btnShowRoomTransfer');
             const hiddenMaPhongCheckIn = document.getElementById('maPhongCheckIn');
             const formCheckOut = document.getElementById('formCheckOut');
@@ -1711,6 +2151,7 @@
 
             if (btnDatPhong) btnDatPhong.style.display = 'none';
             if (btnShowWalkIn) btnShowWalkIn.style.display = 'none';
+            if (btnShowStayExtension) btnShowStayExtension.style.display = 'none';
             if (btnShowRoomTransfer) btnShowRoomTransfer.style.display = 'none';
             if (formCheckOut) formCheckOut.style.display = 'none';
 
@@ -1731,6 +2172,7 @@
                     if (bookedCheckInForm && hiddenMaPhongCheckIn) {
                         hiddenMaPhongCheckIn.value = maPhong;
                         bookedCheckInForm.style.display = 'block';
+                        initEarlyCheckInSurcharge('selectEarlyCheckInBooked', 'hintEarlyCheckInBooked', 'amountEarlyCheckInBooked');
                     }
                 } else {
                     if (lockNotice) lockNotice.style.display = 'block';
@@ -1740,6 +2182,9 @@
                 if (formCheckOut && hiddenMaPhongCheckOut && isCheckOutValid === true) {
                     hiddenMaPhongCheckOut.value = maPhong;
                     formCheckOut.style.display = 'inline-block';
+                }
+                if (btnShowStayExtension && isCheckOutValid === true) {
+                    btnShowStayExtension.style.display = 'inline-block';
                 }
                 if (btnShowRoomTransfer && isCheckOutValid === true) {
                     btnShowRoomTransfer.style.display = 'inline-block';

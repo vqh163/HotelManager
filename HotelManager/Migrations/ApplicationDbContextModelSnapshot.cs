@@ -284,6 +284,74 @@ namespace HotelManager.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HotelManager.Models.DANH_GIA_KHIEU_NAI", b =>
+                {
+                    b.Property<string>("MaPhanHoi")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("DAT_PHONGMaDatPhong")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("HienThiCongKhai")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("HinhAnhMinhChung")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("KHACH_HANGMaKH")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("LoaiPhanHoi")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("MucDoNghiemTrong")
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("NguoiXuLyTen")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("NoiDungPhanHoi")
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SDTKhachHang")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SoPhong")
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("SoSao")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TenKhachHang")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ThoiGianPhanHoi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TieuDe")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("MaPhanHoi");
+
+                    b.HasIndex("LoaiPhanHoi", "TrangThai", "ThoiGianTao");
+
+                    b.ToTable("DANH_GIA_KHIEU_NAI");
+                });
+
             modelBuilder.Entity("HotelManager.Models.DAT_PHONG", b =>
                 {
                     b.Property<string>("MaDatPhong")
@@ -442,6 +510,121 @@ namespace HotelManager.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("DON_XIN_NGHI");
+                });
+
+            modelBuilder.Entity("HotelManager.Models.DO_THAT_LAC", b =>
+                {
+                    b.Property<string>("MaDoThatLac")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("GhiChuBanGiao")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("HinhAnh")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LoaiDoVat")
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("MoTaChiTiet")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NHAN_VIENMaNV")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("NguoiBanGiaoTen")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NguoiBaoCaoTen")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NguoiNhanLaiCCCD")
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("NguoiNhanLaiTen")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PHONGMaPhong")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SDTKhachLienQuan")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SoPhong")
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TenDoVat")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TenKhachLienQuan")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ThoiGianPhatHien")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianTraKhach")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ViTriLuuGiu")
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ViTriTimThay")
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("MaDoThatLac");
+
+                    b.HasIndex("TrangThai", "ThoiGianPhatHien");
+
+                    b.ToTable("DO_THAT_LAC");
+                });
+
+            modelBuilder.Entity("HotelManager.Models.GIAO_DICH_CONG_NO_B2B", b =>
+                {
+                    b.Property<string>("MaGiaoDich")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("DAT_PHONGMaDatPhong")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("DOI_TACMaDoiTac")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("GhiChu")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LoaiGiaoDich")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("MaChungTu")
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NguoiThucHien")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PhuongThuc")
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("SoDuSauGiaoDich")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("SoTien")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("ThoiGianGiaoDich")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("MaGiaoDich");
+
+                    b.HasIndex("DOI_TACMaDoiTac", "ThoiGianGiaoDich");
+
+                    b.ToTable("GIAO_DICH_CONG_NO_B2B");
                 });
 
             modelBuilder.Entity("HotelManager.Models.HOA_DON", b =>
@@ -634,6 +817,12 @@ namespace HotelManager.Migrations
                     b.Property<DateTime?>("NgayLamViec")
                         .HasColumnType("datetime");
 
+                    b.Property<DateTime?>("ThoiGianCheckInThucTe")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime?>("ThoiGianCheckOutThucTe")
+                        .HasColumnType("datetime");
+
                     b.Property<string>("TieuDe")
                         .HasColumnType("nvarchar(100)");
 
@@ -686,6 +875,60 @@ namespace HotelManager.Migrations
                         .HasFilter("[SoCCCD] IS NOT NULL");
 
                     b.ToTable("NHAN_VIEN");
+                });
+
+            modelBuilder.Entity("HotelManager.Models.NHAT_KY_CA_TRUC", b =>
+                {
+                    b.Property<string>("MaNhatKyCa")
+                        .HasColumnType("varchar(25)");
+
+                    b.Property<string>("BoPhan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("CaLamViec")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("LuuYCaSau")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MucDoQuanTrong")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("NHAN_VIENMaNV")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("NgayTruc")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("NguoiGhiTen")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NguoiNhanCaTen")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NoiDungBanGiao")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ThoiGianNhanCa")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("TrangThaiXacNhan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("MaNhatKyCa");
+
+                    b.HasIndex("NgayTruc", "BoPhan");
+
+                    b.ToTable("NHAT_KY_CA_TRUC");
                 });
 
             modelBuilder.Entity("HotelManager.Models.NHAT_KY_HE_THONG", b =>
@@ -933,6 +1176,62 @@ namespace HotelManager.Migrations
                     b.ToTable("PHONG_BAN");
                 });
 
+            modelBuilder.Entity("HotelManager.Models.SUAT_AN_SANG", b =>
+                {
+                    b.Property<string>("MaCheckInAnSang")
+                        .HasColumnType("varchar(25)");
+
+                    b.Property<string>("DAT_PHONGMaDatPhong")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("GhiChu")
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("KHACH_HANGMaKH")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("NgayAn")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("NhanVienXacNhan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PHONGMaPhong")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SoPhong")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SoSuatSuDung")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SoSuatTinhPhiThem")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SoSuatToiDa")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TenKhachDaiDien")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ThoiGianCheckIn")
+                        .HasColumnType("datetime");
+
+                    b.Property<decimal>("TongPhuThuThem")
+                        .HasColumnType("decimal(18, 0)");
+
+                    b.HasKey("MaCheckInAnSang");
+
+                    b.HasIndex("NgayAn", "DAT_PHONGMaDatPhong");
+
+                    b.ToTable("SUAT_AN_SANG");
+                });
+
             modelBuilder.Entity("HotelManager.Models.TAI_KHOAN", b =>
                 {
                     b.Property<string>("MaTaiKhoan")
@@ -1008,6 +1307,52 @@ namespace HotelManager.Migrations
                     b.ToTable("THANH_TOAN");
                 });
 
+            modelBuilder.Entity("HotelManager.Models.TIN_NHAN_HO_TRO", b =>
+                {
+                    b.Property<string>("MaTinNhan")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("DaDoc")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KHACH_HANGMaKH")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("LaTuKhachHang")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MaPhienChat")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("NguoiGuiTen")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SDTKhachHang")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("TenKhachHang")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ThoiGianGui")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VaiTroNguoiGui")
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("MaTinNhan");
+
+                    b.HasIndex("MaPhienChat", "ThoiGianGui");
+
+                    b.ToTable("TIN_NHAN_HO_TRO");
+                });
+
             modelBuilder.Entity("HotelManager.Models.TRANG_THAI_PHONG", b =>
                 {
                     b.Property<string>("MaTrangThai")
@@ -1025,6 +1370,64 @@ namespace HotelManager.Migrations
                     b.HasKey("MaTrangThai");
 
                     b.ToTable("TRANG_THAI_PHONG");
+                });
+
+            modelBuilder.Entity("HotelManager.Models.YEU_CAU_HO_TRO_NOI_BO", b =>
+                {
+                    b.Property<string>("MaYeuCau")
+                        .HasColumnType("varchar(25)");
+
+                    b.Property<string>("BoPhanGui")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("BoPhanNhan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("MucDoUuTien")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("NguoiGuiMaNV")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("NguoiGuiTen")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NguoiXuLyTen")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PhanHoiXuLy")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ThoiGianHoanThanh")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("TieuDe")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ViTriPhongBan")
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("MaYeuCau");
+
+                    b.HasIndex("BoPhanNhan", "TrangThai", "ThoiGianTao");
+
+                    b.ToTable("YEU_CAU_HO_TRO_NOI_BO");
                 });
 #pragma warning restore 612, 618
         }

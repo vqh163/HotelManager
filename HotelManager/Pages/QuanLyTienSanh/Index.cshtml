@@ -18,6 +18,14 @@
                 <div class="text-primary fw-bold font-monospace" id="realtime-clock" style="font-size: 1.25rem;">--:--:--</div>
             </div>
 
+            <a asp-page="/QuanLyTienSanh/QuanLyDoThatLac" class="btn btn-warning text-dark fw-bold shadow-sm h-100 d-flex align-items-center py-2 position-relative">
+                <i class="bi bi-bag-heart-fill me-2"></i> Đồ thất lạc
+                @if (Model.SoDoThatLacChoTiepNhan > 0)
+                {
+                    <span class="badge rounded-pill bg-danger ms-2">@Model.SoDoThatLacChoTiepNhan mới</span>
+                }
+            </a>
+
             <a asp-page="/QuanLySoDoPhong/SoDoPhong" class="btn btn-outline-primary fw-bold shadow-sm h-100 d-flex align-items-center py-2">
                 <i class="bi bi-grid-3x3-gap-fill me-2"></i> Xem Sơ đồ phòng
             </a>
@@ -29,6 +37,53 @@
     {
         <div class="alert alert-warning shadow-sm rounded-3">
             <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.AlertMessage
+        </div>
+    }
+
+    <!-- THÔNG BÁO ĐỒ THẤT LẠC MỚI TỪ BUỒNG PHÒNG GỬI VỀ LỄ TÂN -->
+    @if (Model.SoDoThatLacChoTiepNhan > 0)
+    {
+        <div class="alert alert-warning border-warning shadow-sm rounded-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-bag-heart-fill text-danger fs-2"></i>
+                <div>
+                    <strong class="text-dark d-block">
+                        Có @Model.SoDoThatLacChoTiepNhan đồ thất lạc mới do bộ phận Buồng phòng báo cáo!
+                    </strong>
+                    <div class="small text-muted">
+                        @foreach (var item in Model.DanhSachDoThatLacMoi.Take(3))
+                        {
+                            <span class="badge bg-white text-dark border me-1">
+                                Phòng @(item.SoPhong ?? "--"): @item.TenDoVat
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <a asp-page="/QuanLyTienSanh/QuanLyDoThatLac" asp-route-TrangThaiLoc="Chờ Lễ tân tiếp nhận" class="btn btn-danger fw-bold rounded-pill px-4 shadow-sm">
+                <i class="bi bi-eye-fill me-1"></i> Tiếp nhận & Xem ảnh ngay
+            </a>
+        </div>
+    }
+
+    <!-- CẢNH BÁO PHÒNG QUÁ GIỜ CHECK-OUT (UC_04: GIA HẠN HOẶC PHỤ THU CHECK-OUT TRỄ) -->
+    @if (Model.SoPhongQuaGioTra > 0)
+    {
+        <div class="alert alert-danger border-danger shadow-sm rounded-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-alarm-fill text-danger fs-2"></i>
+                <div>
+                    <strong class="text-danger d-block">
+                        Có @Model.SoPhongQuaGioTra phòng đang lưu trú đã quá giờ Check-out dự kiến!
+                    </strong>
+                    <div class="small text-muted">
+                        Lễ tân vui lòng liên hệ khách để thực hiện <strong>Gia hạn lưu trú</strong>, đăng ký <strong>Phụ thu Check-out trễ</strong> hoặc tiến hành trả phòng.
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline-danger fw-bold rounded-pill px-4" onclick="const s = document.getElementById('occupiedRoomsSection'); if(s && (s.style.display==='none' || s.style.display==='')) toggleOccupiedRoomsTable(); else if(s) s.scrollIntoView({behavior:'smooth'});">
+                <i class="bi bi-list-check me-1"></i> Xem danh sách phòng
+            </button>
         </div>
     }
 
@@ -190,21 +245,35 @@
                                                 <div class="fw-semibold text-primary">
                                                     <i class="bi bi-calendar-check me-1"></i>@(item.ThoiGianCheckInDuKien.HasValue ? item.ThoiGianCheckInDuKien.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa cập nhật")
                                                 </div>
-                                                @if (item.ThoiGianTraDuKien.HasValue)
+                                                 @if (item.ThoiGianTraDuKien.HasValue)
                                                 {
-                                                    <div class="small text-muted">
+                                                    <div class="small @(item.QuaGioCheckOut ? "text-danger fw-bold" : "text-muted")">
                                                         Dự kiến trả: @item.ThoiGianTraDuKien.Value.ToString("dd/MM/yyyy HH:mm")
                                                     </div>
+                                                    @if (item.QuaGioCheckOut)
+                                                    {
+                                                        <span class="badge bg-danger mt-1">
+                                                            <i class="bi bi-alarm-fill me-1"></i>Quá giờ Check-out
+                                                        </span>
+                                                    }
                                                 }
                                             </td>
                                             <td class="text-center">
-    <!-- Sử dụng Tag Helper asp-route-openRoom để truyền Mã phòng sang trang Sơ đồ phòng -->
-    <a asp-page="/QuanLySoDoPhong/SoDoPhong"
-       asp-route-openRoom="@item.MaPhong"
-       class="btn btn-sm btn-outline-primary fw-semibold">
-        <i class="bi bi-box-arrow-up-right me-1"></i>Mở trên Sơ đồ
-    </a>
-</td>
+                                                <div class="d-flex flex-wrap justify-content-center gap-1">
+                                                    <a asp-page="/QuanLySoDoPhong/SoDoPhong"
+                                                       asp-route-openRoom="@item.MaPhong"
+                                                       class="btn btn-sm btn-outline-primary fw-semibold">
+                                                        <i class="bi bi-box-arrow-up-right me-1"></i>Sơ đồ
+                                                    </a>
+                                                    <a asp-page="/QuanLySoDoPhong/SoDoPhong"
+                                                       asp-route-openRoom="@item.MaPhong"
+                                                       asp-route-openPanel="extend"
+                                                       class="btn btn-sm btn-outline-warning text-dark fw-semibold"
+                                                       title="Gia hạn lưu trú hoặc đăng ký phụ thu Check-out trễ">
+                                                        <i class="bi bi-calendar-plus me-1"></i>Gia hạn / Phụ thu
+                                                    </a>
+                                                </div>
+                                            </td>
                                         </tr>
                                     }
                                 </tbody>
