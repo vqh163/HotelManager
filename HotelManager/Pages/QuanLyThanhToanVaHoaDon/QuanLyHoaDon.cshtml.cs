@@ -117,6 +117,12 @@ namespace HotelManager.Pages.QuanLyThanhToan
                 decimal tienGiam = InputHoaDon.TienGiamGia ?? 0;
                 decimal tienCoc = InputHoaDon.TienCocDaTru ?? 0;
 
+                if (tienPhong < 0 || tienDV < 0 || tienNH < 0 || tienGiam < 0 || tienCoc < 0 || TyLeVAT < 0 || TyLeVAT > 30)
+                {
+                    ThongBaoLoi = "Các khoản tiền không được âm và thuế VAT phải từ 0% đến 30%.";
+                    return RedirectToPage();
+                }
+
                 decimal tamTinh = Math.Max(0, tienPhong + tienDV + tienNH - tienGiam);
                 decimal tienVAT = Math.Round(tamTinh * (TyLeVAT / 100m), 0);
                 decimal tongTT = Math.Max(0, tamTinh + tienVAT - tienCoc);
@@ -155,6 +161,12 @@ namespace HotelManager.Pages.QuanLyThanhToan
         {
             try
             {
+                if (InputGhiNo.SoTienThem <= 0)
+                {
+                    ThongBaoLoi = "Số tiền ghi nợ thêm phải lớn hơn 0 ₫.";
+                    return RedirectToPage();
+                }
+
                 var hdDb = await _context.HOA_DON.FirstOrDefaultAsync(h => h.MaHoaDon == InputGhiNo.MaHoaDon);
                 if (hdDb == null || hdDb.TrangThaiThanhToan == "Đã thanh toán")
                 {

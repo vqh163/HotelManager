@@ -70,7 +70,7 @@ namespace HotelManager.Pages.QuanTriHeThong
                 }
 
                 string maTaiKhoanDangNhap = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-                bool dangBiKhoa = string.Equals(tk.TrangThai?.Trim(), "Khóa", StringComparison.OrdinalIgnoreCase);
+                bool dangBiKhoa = !string.Equals(tk.TrangThai?.Trim(), "Hoạt động", StringComparison.OrdinalIgnoreCase);
 
                 if (!dangBiKhoa)
                 {

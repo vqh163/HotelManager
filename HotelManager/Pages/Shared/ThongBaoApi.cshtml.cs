@@ -524,7 +524,7 @@ namespace HotelManager.Pages.Shared
                             SortTime = latest.ThoiGianGui,
                             Icon = "bi-chat-dots-fill",
                             Color = "primary",
-                            Url = $"/QuanLyHoSo/ChatHoTro?phienChat={Uri.EscapeDataString(grp.Key)}",
+                            Url = $"/QuanLyHoSo/ChatHoTro?PhienChon={Uri.EscapeDataString(grp.Key)}",
                             IsUrgent = true
                         });
                     }

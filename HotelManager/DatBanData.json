@@ -1,1 +1,28 @@
-{"B08":{"MaBan":"B08","TenBan":"08","HoTen":"Nguy\u1EC5n V\u0103n A","SoDienThoai":"0979002345","SoNguoi":2,"NgayDat":"2026-11-03T00:00:00","ThoiGian":"08:00:00","NgayGioDat":"2026-11-03T08:00:00","LaKhachLuuTru":false,"SoPhong":null,"YeuCauDacBiet":null}}
+{
+    "B03":  {
+                "LaKhachLuuTru":  true,
+                "HoTen":  "Nguyễn Minh Khôi",
+                "MaBan":  "B03",
+                "NgayGioDat":  "2026-12-01T19:30:00",
+                "SoPhong":  "403",
+                "SoDienThoai":  "0901234501",
+                "NgayDat":  "2026-12-01T00:00:00",
+                "ThoiGian":  "19:30:00",
+                "YeuCauDacBiet":  "Bàn sát cửa sổ ngắm biển, chuẩn bị ghế em bé",
+                "SoNguoi":  4,
+                "TenBan":  "B3 — View Biển"
+            },
+    "VIP03":  {
+                  "LaKhachLuuTru":  true,
+                  "HoTen":  "Lê Đức Anh (FPT Software)",
+                  "MaBan":  "VIP03",
+                  "NgayGioDat":  "2026-12-01T20:00:00",
+                  "SoPhong":  "303",
+                  "SoDienThoai":  "0903456703",
+                  "NgayDat":  "2026-12-01T00:00:00",
+                  "ThoiGian":  "20:00:00",
+                  "YeuCauDacBiet":  "Tiệc tiếp khách doanh nghiệp, chuẩn bị vang đỏ \u0026 hóa đơn VAT",
+                  "SoNguoi":  10,
+                  "TenBan":  "VIP 03 — Tiệc Nhóm"
+              }
+}

@@ -111,9 +111,26 @@ namespace HotelManager.Pages.Auth
 
                         if (taiKhoanDb != null)
                         {
+                            // Chống tranh chấp: đảm bảo mỗi hồ sơ KHACH_HANG chỉ thuộc về 1 tài khoản Hoạt động duy nhất
+                            if (!string.IsNullOrWhiteSpace(taiKhoanDb.KHACH_HANGMaKH))
+                            {
+                                bool hoSoDaDuocKichHoatBoiTaiKhoanKhac = await _context.TAI_KHOAN.AsNoTracking()
+                                    .AnyAsync(t => t.KHACH_HANGMaKH == taiKhoanDb.KHACH_HANGMaKH
+                                                && t.MaTaiKhoan != taiKhoanDb.MaTaiKhoan
+                                                && t.TrangThai == "Hoạt động");
+                                if (hoSoDaDuocKichHoatBoiTaiKhoanKhac)
+                                {
+                                    ThongBaoLoi = "Hồ sơ khách hàng này vừa được kích hoạt bởi một tài khoản khác. Vui lòng liên hệ Lễ tân hoặc đăng ký lại!";
+                                    return Page();
+                                }
+                            }
+
                             taiKhoanDb.TrangThai = "Hoạt động";
                             await _context.SaveChangesAsync();
-                            ThongBaoThanhCong = "Kích hoạt tài khoản thành công! Bạn có thể đăng nhập ngay.";
+                            bool daDongBoHoSo = parts.Length >= 5 && parts[4] == "1";
+                            ThongBaoThanhCong = daDongBoHoSo
+                                ? "Kích hoạt tài khoản thành công! Hệ thống đã tự động đồng bộ hồ sơ & lịch sử đặt phòng trước đó của bạn. Bạn có thể đăng nhập ngay."
+                                : "Kích hoạt tài khoản thành công! Bạn có thể đăng nhập ngay.";
                         }
                         else
                         {
@@ -123,9 +140,10 @@ namespace HotelManager.Pages.Auth
                     }
                 }
 
-                // Tăng bộ đếm số lần nhập sai
+                // Tăng bộ đếm số lần nhập sai (giữ nguyên cờ liên kết hồ sơ ở phần tử thứ 5 nếu có)
                 soLanThu++;
-                HttpContext.Session.SetString(sessionKey, $"{savedOtp}|{parts[1]}|{parts[2]}|{soLanThu}");
+                string linkedSuffix = parts.Length >= 5 ? $"|{parts[4]}" : string.Empty;
+                HttpContext.Session.SetString(sessionKey, $"{savedOtp}|{parts[1]}|{parts[2]}|{soLanThu}{linkedSuffix}");
                 ThongBaoLoi = $"Mã OTP không chính xác! (Còn {Math.Max(0, 5 - soLanThu)} lần thử)";
                 return Page();
             }

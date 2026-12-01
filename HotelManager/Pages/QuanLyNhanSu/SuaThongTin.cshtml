@@ -96,46 +96,4 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    
-    @if (Model.IsManager)
-    {
-        <script>
-            document.addEventListener("DOMContentLoaded", function () {
-                // TECH LEAD HACK: Bơm 3 menu vào Dropdown của _Layout để đồng bộ giao diện
-                var dropdowns = document.querySelectorAll('.dropdown-menu');
-                var targetDropdown = null;
-                
-                dropdowns.forEach(function (dd) {
-                    if (dd.innerHTML.includes('Đăng xuất') || dd.innerHTML.includes('Logout')) {
-                        targetDropdown = dd;
-                    }
-                });
-
-                if (targetDropdown && !targetDropdown.innerHTML.includes('Danh sách NV')) {
-                    var menuHTML = `
-                                    <li><a class="dropdown-item py-2 text-dark" href="/QuanLyNhanSu/QuanLyDanhSachNhanVien"><i class="bi bi-people fs-6 text-muted me-2"></i> Danh sách NV</a></li>
-                                    <li><a class="dropdown-item py-2 text-dark" href="/QuanLyNhanSu/ThemNhanVien"><i class="bi bi-person-plus fs-6 text-muted me-2"></i> Thêm mới NV</a></li>
-                                    <li><a class="dropdown-item py-2 text-dark" href="/QuanLyNhanSu/TinhLuong"><i class="bi bi-cash-coin fs-6 text-muted me-2"></i> Tính lương</a></li>
-                                `;
-                    
-                    var dangXuatLi = null;
-                    var lis = targetDropdown.querySelectorAll('li');
-                    lis.forEach(function (li) {
-                        if (li.innerHTML.includes('Đăng xuất') || li.innerHTML.includes('Logout')) {
-                            dangXuatLi = li;
-                        }
-                    });
-
-                    if (dangXuatLi) {
-                        var prevLi = dangXuatLi.previousElementSibling;
-                        if (prevLi && prevLi.innerHTML.includes('hr')) {
-                            prevLi.insertAdjacentHTML('beforebegin', menuHTML);
-                        } else {
-                            dangXuatLi.insertAdjacentHTML('beforebegin', menuHTML);
-                        }
-                    }
-                }
-            });
-        </script>
-    }
 }

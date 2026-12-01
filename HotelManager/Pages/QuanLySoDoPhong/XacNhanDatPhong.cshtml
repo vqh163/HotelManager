@@ -12,8 +12,9 @@
 
 <div class="container py-5 mb-5">
     <div class="text-center mb-5">
-        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
-        <h2 class="fw-bold text-success mt-3">ĐẶT PHÒNG THÀNH CÔNG!</h2>
+        <img src="~/images/logo.png" alt="Grand Horizon Hotel" style="height: 56px; width: auto; object-fit: contain;" class="d-block mx-auto mb-3" />
+        <i class="bi bi-check-circle-fill text-success" style="font-size: 3.5rem;"></i>
+        <h2 class="fw-bold text-success mt-2">ĐẶT PHÒNG THÀNH CÔNG!</h2>
         <p class="text-muted fs-5">Mã đặt phòng của bạn là: <strong class="text-primary">@Model.ThongTinDatPhong.MaDatPhong</strong></p>
     </div>
 
@@ -39,8 +40,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-3 border-bottom pb-3">
                         <span class="text-muted">Số ngày ở:</span>
-                        <!-- FIX LỖI CS1501: Ép kiểu sang decimal trước khi gọi ToString("N0") -->
-                        <span class="fw-bold">@Model.SoNgayO Đêm (x @Convert.ToDecimal(Model.PhongDuocDat.GiaTheoNgay).ToString("N0") đ)</span>
+                        <span class="fw-bold">@Model.SoNgayO Đêm (x @Model.DonGiaThucTe.ToString("N0") đ)</span>
                     </div>
                     
                     <div class="d-flex justify-content-between mt-4">

@@ -62,13 +62,24 @@ namespace HotelManager.Pages.QuanLyNhanSu
             public string LuongCoBan { get; set; } = string.Empty;
         }
 
+        private bool LaQuanTriHoacGiamDoc =>
+            User.IsInRole(HangSoHeThong.VaiTroQuanTri)
+            || User.IsInRole(HangSoHeThong.VaiTroQuanTriCu)
+            || User.IsInRole(HangSoHeThong.VaiTroGiamDoc);
+
         private async Task LoadDropdownChucVuAsync()
         {
-            var chucVus = await _context.CHUC_VU.AsNoTracking()
-                .Where(cv => cv.TenChucVu != HangSoHeThong.VaiTroKhachHang)
-                .OrderBy(cv => cv.MaChucVu)
-                .ToListAsync();
+            var query = _context.CHUC_VU.AsNoTracking()
+                .Where(cv => cv.TenChucVu != HangSoHeThong.VaiTroKhachHang);
 
+            if (!LaQuanTriHoacGiamDoc)
+            {
+                query = query.Where(cv => cv.TenChucVu != HangSoHeThong.VaiTroQuanTri
+                                       && cv.TenChucVu != HangSoHeThong.VaiTroQuanTriCu
+                                       && cv.TenChucVu != HangSoHeThong.VaiTroGiamDoc);
+            }
+
+            var chucVus = await query.OrderBy(cv => cv.MaChucVu).ToListAsync();
             DanhSachChucVu = new SelectList(chucVus, "MaChucVu", "TenChucVu");
         }
 
@@ -91,6 +102,17 @@ namespace HotelManager.Pages.QuanLyNhanSu
                     ThongBaoLoi = "Mức lương cơ bản phải là số dương hợp lệ!";
                     await LoadDropdownChucVuAsync();
                     return Page();
+                }
+
+                if (!LaQuanTriHoacGiamDoc)
+                {
+                    var cvCheck = await _context.CHUC_VU.AsNoTracking().FirstOrDefaultAsync(c => c.MaChucVu == Input.MaChucVu);
+                    if (cvCheck != null && (cvCheck.TenChucVu == HangSoHeThong.VaiTroQuanTri || cvCheck.TenChucVu == HangSoHeThong.VaiTroQuanTriCu || cvCheck.TenChucVu == HangSoHeThong.VaiTroGiamDoc))
+                    {
+                        ThongBaoLoi = "Bạn không có quyền tạo nhân sự cấp Quản trị viên hoặc Giám đốc!";
+                        await LoadDropdownChucVuAsync();
+                        return Page();
+                    }
                 }
 
                 string cccd = Input.SoCCCD.Trim();

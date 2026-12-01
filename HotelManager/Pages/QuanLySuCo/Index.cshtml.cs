@@ -668,7 +668,7 @@ namespace HotelManager.Pages.QuanLySuCo
                             return RedirectToPage();
                         }
 
-                        // Trừ kho nguyên tử chống âm kho khi đa luồng
+                        // Trừ kho nguyên tử chống âm kho khi đa luồng (không ghi đè ngược lên entity tracked)
                         int affected = await _context.KHO_VAT_TU
                             .Where(v => v.MaVatTu == vatTuDb.MaVatTu && (v.SoLuongTon ?? 0) >= item.SoLuong)
                             .ExecuteUpdateAsync(s => s.SetProperty(v => v.SoLuongTon, v => (v.SoLuongTon ?? 0) - item.SoLuong));
@@ -681,7 +681,7 @@ namespace HotelManager.Pages.QuanLySuCo
                         }
 
                         int tonSauKhiTru = tonHienTai - item.SoLuong;
-                        vatTuDb.SoLuongTon = tonSauKhiTru;
+                        _context.Entry(vatTuDb).State = EntityState.Detached;
 
                         // Ghi đồng bộ phiếu xuất kho vào bảng PHIEU_NHAP_XUAT_KHO
                         _context.PHIEU_NHAP_XUAT_KHO.Add(new PHIEU_NHAP_XUAT_KHO

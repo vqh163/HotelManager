@@ -172,15 +172,15 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
             SoMatHangSapHet = DanhSachBaoCao.Count(x => x.TrangThaiTon == "Sắp hết");
             SoMatHangHetHang = DanhSachBaoCao.Count(x => x.TrangThaiTon == "Hết hàng");
 
-            // Đọc nhật ký kiểm kê nếu có file lichsu_kiemke_meta.txt
-            string metaPath = Path.Combine(_env.ContentRootPath, "lichsu_kiemke_meta.txt");
-            if (System.IO.File.Exists(metaPath))
-            {
-                LichSuKiemKe = (await System.IO.File.ReadAllLinesAsync(metaPath))
-                    .Where(l => !string.IsNullOrWhiteSpace(l))
-                    .Reverse()
-                    .ToList();
-            }
+            // Đọc lịch sử kiểm kê trực tiếp từ bảng BIEN_BAN_KIEM_KE trong SQL Server
+            var bienBans = await _context.BIEN_BAN_KIEM_KE.AsNoTracking()
+                .OrderByDescending(b => b.ThoiGian)
+                .Take(15)
+                .ToListAsync();
+
+            LichSuKiemKe = bienBans
+                .Select(b => $"[{b.ThoiGian:dd/MM/yyyy HH:mm}] {b.MaBienBan} - {b.KyKiemKe} ({b.PhamViKho}) | NV: {b.NguoiKiemKe} | Lệch: {b.SoMatHangLech}/{b.TongMatHang} ({b.GiaTriChenhLech:N0}đ)")
+                .ToList();
         }
 
         private static string EscapeCsv(string? val)

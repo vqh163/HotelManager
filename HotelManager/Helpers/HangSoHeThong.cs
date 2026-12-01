@@ -46,6 +46,7 @@ namespace HotelManager.Helpers
         public const string PolicyKhachHang = "KhachHangPolicy";
         public const string PolicyHoSoNoiBo = "HoSoNoiBoPolicy";
         public const string PolicyDoiTacB2B = "DoiTacB2BPolicy";
+        public const string PolicySales = "SalesPolicy";
         public const string PolicyThanhToan = "ThanhToanPolicy";
         public const string PolicyBaoCao = "BaoCaoPolicy";
         public const string PolicyXemAnhKyc = "XemAnhKycPolicy";
@@ -217,6 +218,31 @@ namespace HotelManager.Helpers
                 50 => "Check-out trễ 15:00 - 18:00 (50% giá phòng)",
                 30 => "Check-out trễ 12:15 - 15:00 (30% giá phòng)",
                 _ => "Trả phòng đúng giờ / Miễn phí VIP"
+            };
+        }
+
+        // =========================================================================
+        // 8. ÁNH XẠ CLASS MÀU SẮC PHÂN BIỆT CHO TỪNG CHỨC VỤ / VAI TRÒ (SÁNG & TỐI)
+        // =========================================================================
+        public static string LayCssClassVaiTro(string? vaiTro)
+        {
+            string role = (vaiTro ?? string.Empty).Trim();
+            return role switch
+            {
+                VaiTroQuanTri or VaiTroQuanTriCu => "role-admin",
+                VaiTroGiamDoc => "role-director",
+                VaiTroQuanLy => "role-manager",
+                VaiTroLeTan => "role-reception",
+                VaiTroBuongPhong or VaiTroBuongPhongCu => "role-housekeeping",
+                VaiTroKyThuat or VaiTroKyThuatCu => "role-tech",
+                VaiTroDauBep => "role-chef",
+                VaiTroPhucVu => "role-waiter",
+                VaiTroThuNgan => "role-cashier",
+                VaiTroSales => "role-sales",
+                VaiTroKeToan => "role-accountant",
+                VaiTroThuKho => "role-warehouse",
+                VaiTroKhachHang => "role-customer",
+                _ => "role-default"
             };
         }
     }

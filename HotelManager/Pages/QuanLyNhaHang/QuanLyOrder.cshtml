@@ -538,6 +538,7 @@
             </div>
         </div>
     </div>
+</div>
 
 @section Scripts {
     <script>
@@ -573,6 +574,10 @@
             let activeCount = 0;
 
             timerBadges.forEach(badge => {
+                // Dừng đồng hồ đếm trên các đơn đã Hoàn tất để giữ nguyên thời gian chế biến thực tế
+                const card = badge.closest('.kds-order-card');
+                if (card && card.getAttribute('data-status') === 'Hoàn tất') return;
+
                 const createdUnix = parseInt(badge.getAttribute('data-created-unix'), 10);
                 if (!isNaN(createdUnix) && createdUnix > 0) {
                     const elapsedSec = Math.max(0, nowUnixSec - createdUnix);

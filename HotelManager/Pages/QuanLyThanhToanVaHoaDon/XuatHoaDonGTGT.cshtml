@@ -1,0 +1,353 @@
+@page "{maHoaDon?}"
+@model HotelManager.Pages.QuanLyThanhToanVaHoaDon.XuatHoaDonGTGTModel
+@{
+    ViewData["Title"] = "Xuất Hóa đơn GTGT Điện tử (UC_06)";
+}
+
+<style>
+    .vat-invoice-sheet {
+        background: var(--gh-surface-1, #ffffff);
+        border: 2px solid var(--gh-navy-900, #0d2248);
+        border-radius: 16px;
+        box-shadow: var(--gh-shadow-md);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .vat-gold-bar {
+        height: 6px;
+        background: linear-gradient(90deg, #0d2248 0%, #f4be37 50%, #0d2248 100%);
+    }
+
+    .vat-stamp-box {
+        border: 2px dashed #16a34a;
+        background: rgba(22, 163, 74, 0.08);
+        border-radius: 12px;
+        padding: 12px 16px;
+    }
+
+    .vat-table th {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    @@media print {
+        header, footer, nav, .d-print-none {
+            display: none !important;
+        }
+        body {
+            background: #ffffff !important;
+            color: #111827 !important;
+        }
+        .container {
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .vat-invoice-sheet {
+            background: #ffffff !important;
+            color: #111827 !important;
+            border: 1.5px solid #0d2248 !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+        }
+        .vat-invoice-sheet * {
+            color: #111827 !important;
+        }
+        .vat-stamp-box {
+            border-color: #15803d !important;
+            background: #f0fdf4 !important;
+        }
+    }
+</style>
+
+<div class="container py-4 mb-5">
+    <!-- Thanh điều hướng & chọn hóa đơn (Ẩn khi in) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 d-print-none">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">
+                <i class="bi bi-file-earmark-check-fill me-2"></i>HÓA ĐƠN GIÁ TRỊ GIA TĂNG ĐIỆN TỬ (UC_06)
+            </h3>
+            <p class="text-muted small mb-0">Biểu mẫu chuẩn Nghị định 123/2020/NĐ-CP &amp; Thông tư 78/2021/TT-BTC — Grand Horizon Hotel</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="get" class="d-flex align-items-center gap-2">
+                <select name="maHoaDon" class="form-select form-select-sm" style="min-width: 220px;" onchange="this.form.submit()">
+                    @foreach (var item in Model.DanhSachHoaDonChon)
+                    {
+                        <option value="@item.MaHoaDon" selected="@(Model.HoaDon?.MaHoaDon == item.MaHoaDon)">
+                            @item.MaHoaDon — @((item.TongTienThanhToan ?? 0m).ToString("N0")) đ (@item.TrangThaiThanhToan)
+                        </option>
+                    }
+                </select>
+            </form>
+            <button type="button" class="btn btn-primary rounded-pill fw-bold px-4" onclick="window.print()">
+                <i class="bi bi-printer-fill me-1"></i> In / Xuất PDF
+            </button>
+            <a asp-page="/QuanLyThanhToanVaHoaDon/QuanLyHoaDon" class="btn btn-outline-secondary rounded-pill fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i> Về Quản lý Hóa đơn
+            </a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ThongBao))
+    {
+        bool laLoi = Model.ThongBao.Contains("❌");
+        <div class="alert @(laLoi ? "alert-danger" : "alert-success") fw-semibold shadow-sm d-print-none">
+            @Model.ThongBao
+        </div>
+    }
+
+    @if (Model.HoaDon == null)
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+            <i class="bi bi-receipt-cutoff fs-1 mb-2"></i>
+            <div>Chưa có hóa đơn nào trong hệ thống để xuất Hóa đơn GTGT.</div>
+        </div>
+    }
+    else
+    {
+        <!-- Form nhập thông tin Đơn vị mua / MST doanh nghiệp (Ẩn khi in) -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4 d-print-none">
+            <div class="card-header bg-primary text-white fw-bold py-3 rounded-top-4">
+                <i class="bi bi-building-check me-2"></i>Thông tin Đơn vị Mua hàng &amp; Phát hành Ký số
+            </div>
+            <div class="card-body p-4">
+                <form method="post" asp-page-handler="PhatHanh">
+                    <input type="hidden" asp-for="MaHoaDon" />
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label asp-for="TenDonViMua" class="form-label fw-semibold small">Tên đơn vị / Người mua hàng</label>
+                            <input asp-for="TenDonViMua" class="form-control" placeholder="VD: Công ty TNHH Du lịch Biển Xanh" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="MaSoThueMua" class="form-label fw-semibold small">Mã số thuế (MST)</label>
+                            <input asp-for="MaSoThueMua" class="form-control" placeholder="VD: 0401987654" maxlength="20" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="HinhThucThanhToan" class="form-label fw-semibold small">Hình thức thanh toán</label>
+                            <select asp-for="HinhThucThanhToan" class="form-select">
+                                <option value="TM/CK">TM/CK (Tiền mặt / Chuyển khoản)</option>
+                                <option value="Tiền mặt">Tiền mặt</option>
+                                <option value="Chuyển khoản">Chuyển khoản / VietQR</option>
+                                <option value="Thẻ tín dụng / POS">Thẻ tín dụng / POS</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DiaChiMua" class="form-label fw-semibold small">Địa chỉ xuất hóa đơn</label>
+                            <input asp-for="DiaChiMua" class="form-control" placeholder="Địa chỉ công ty / khách hàng" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="EmailNhanHoaDon" class="form-label fw-semibold small">Email nhận bản PDF/XML</label>
+                            <input asp-for="EmailNhanHoaDon" type="email" class="form-control" placeholder="ketoan@congty.vn" />
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-warning fw-bold w-100 rounded-pill shadow-sm">
+                                <i class="bi bi-patch-check-fill me-1"></i> Cập nhật &amp; Ký số HĐ GTGT
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- BẢN THỂ HIỆN HÓA ĐƠN GIÁ TRỊ GIA TĂNG (IN / XUẤT PDF) -->
+        <div class="vat-invoice-sheet">
+            <div class="vat-gold-bar"></div>
+            <div class="p-4 p-md-5">
+                <!-- Header Hóa đơn -->
+                <div class="row align-items-start border-bottom pb-4 mb-4 g-3">
+                    <div class="col-md-4">
+                        <div class="mb-2">
+                            <img src="~/images/logo.png" alt="Grand Horizon Hotel" style="height: 54px; width: auto; object-fit: contain;" class="d-block mb-1" />
+                            <div class="small fw-semibold text-muted">CÔNG TY TNHH KHÁCH SẠN GRAND HORIZON</div>
+                        </div>
+                        <div class="small"><strong>MST:</strong> 0401234567</div>
+                        <div class="small"><strong>Địa chỉ:</strong> 128 Võ Nguyên Giáp, Q. Sơn Trà, TP. Đà Nẵng</div>
+                        <div class="small"><strong>Hotline:</strong> (0236) 388 9999 &bull; <strong>STK:</strong> 1900889966 (Vietcombank)</div>
+                    </div>
+
+                    <div class="col-md-5 text-md-center">
+                        <h4 class="fw-bold text-uppercase mb-1" style="color: #b91c1c;">HÓA ĐƠN GIÁ TRỊ GIA TĂNG</h4>
+                        <div class="small fst-italic text-muted mb-2">(Bản thể hiện của hóa đơn điện tử)</div>
+                        <div class="small fw-semibold">
+                            Ngày @(Model.HoaDon.NgayLap?.Day.ToString("00") ?? DateTime.Now.Day.ToString("00"))
+                            tháng @(Model.HoaDon.NgayLap?.Month.ToString("00") ?? DateTime.Now.Month.ToString("00"))
+                            năm @(Model.HoaDon.NgayLap?.Year ?? DateTime.Now.Year)
+                        </div>
+                        <div class="small mt-1">
+                            <span class="badge bg-primary-subtle text-primary border">Mã CQT: @Model.MaCoQuanThue</span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 text-md-end small">
+                        <div>Ký hiệu: <strong class="text-primary">@Model.KyHieuHoaDon</strong></div>
+                        <div>Số hóa đơn: <strong class="text-danger fs-5">@Model.SoHoaDonDienTu</strong></div>
+                        <div class="text-muted">Mã nội bộ: <code>@Model.HoaDon.MaHoaDon</code></div>
+                        <div class="mt-1">
+                            <span class="badge @(Model.HoaDon.TrangThaiThanhToan == "Đã thanh toán" ? "bg-success" : "bg-warning text-dark")">
+                                @Model.HoaDon.TrangThaiThanhToan
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thông tin Người mua -->
+                <div class="row g-2 mb-4 small">
+                    <div class="col-md-7">
+                        <strong>Tên đơn vị / Người mua hàng:</strong>
+                        <span class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.TenDonViMua) ? "Khách lẻ" : Model.TenDonViMua)</span>
+                    </div>
+                    <div class="col-md-5">
+                        <strong>Mã số thuế (MST):</strong>
+                        <span class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.MaSoThueMua) ? "—" : Model.MaSoThueMua)</span>
+                    </div>
+                    <div class="col-md-7">
+                        <strong>Địa chỉ:</strong> @(string.IsNullOrWhiteSpace(Model.DiaChiMua) ? "Đà Nẵng, Việt Nam" : Model.DiaChiMua)
+                    </div>
+                    <div class="col-md-5">
+                        <strong>Hình thức thanh toán:</strong> @Model.HinhThucThanhToan
+                    </div>
+                    @if (Model.DatPhong != null)
+                    {
+                        <div class="col-12 text-muted">
+                            <strong>Tham chiếu lưu trú:</strong> Mã đặt phòng <code>@Model.DatPhong.MaDatPhong</code>
+                            @if (Model.DanhSachPhong.Any())
+                            {
+                                <span> &bull; @string.Join(", ", Model.DanhSachPhong)</span>
+                            }
+                            <span> &bull; @Model.DatPhong.NgayNhan?.ToString("dd/MM/yyyy") &rarr; @Model.DatPhong.NgayTra?.ToString("dd/MM/yyyy")</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Bảng chi tiết hàng hóa, dịch vụ -->
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle vat-table mb-0">
+                        <thead>
+                            <tr class="text-center">
+                                <th style="width: 60px;">STT</th>
+                                <th class="text-start">Tên hàng hóa, dịch vụ</th>
+                                <th style="width: 90px;">ĐVT</th>
+                                <th style="width: 110px;">Thuế suất</th>
+                                <th class="text-end" style="width: 170px;">Thành tiền (VNĐ)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int stt = 1;
+                                decimal tienPhong = Model.HoaDon.TienPhong ?? 0m;
+                                decimal tienDV = Model.HoaDon.TienDichVu ?? 0m;
+                                decimal tienNH = Model.HoaDon.TienNhaHang ?? 0m;
+                                decimal tienGiam = Model.HoaDon.TienGiamGia ?? 0m;
+                                decimal tienCoc = Model.HoaDon.TienCocDaTru ?? 0m;
+                            }
+                            @if (tienPhong > 0)
+                            {
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td>Dịch vụ lưu trú phòng khách sạn @(Model.DanhSachPhong.Any() ? $"({string.Join(", ", Model.DanhSachPhong)})" : "")</td>
+                                    <td class="text-center">Gói</td>
+                                    <td class="text-center">10%</td>
+                                    <td class="text-end fw-semibold">@tienPhong.ToString("N0")</td>
+                                </tr>
+                            }
+                            @if (tienDV > 0)
+                            {
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td>Dịch vụ phòng, Minibar, Giặt ủi &amp; Phụ thu lưu trú</td>
+                                    <td class="text-center">Lần</td>
+                                    <td class="text-center">10%</td>
+                                    <td class="text-end fw-semibold">@tienDV.ToString("N0")</td>
+                                </tr>
+                            }
+                            @if (tienNH > 0)
+                            {
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td>Dịch vụ Ẩm thực Nhà hàng Grand Horizon (Gộp phòng)</td>
+                                    <td class="text-center">Lần</td>
+                                    <td class="text-center">10%</td>
+                                    <td class="text-end fw-semibold">@tienNH.ToString("N0")</td>
+                                </tr>
+                            }
+                            @if (tienGiam > 0)
+                            {
+                                <tr>
+                                    <td class="text-center">@(stt++)</td>
+                                    <td class="text-danger">Chiết khấu ưu đãi hội viên / Khuyến mãi</td>
+                                    <td class="text-center">Khoản</td>
+                                    <td class="text-center">10%</td>
+                                    <td class="text-end fw-semibold text-danger">-@tienGiam.ToString("N0")</td>
+                                </tr>
+                            }
+                            @if (stt == 1)
+                            {
+                                <tr>
+                                    <td class="text-center">1</td>
+                                    <td>Dịch vụ lưu trú &amp; tiện ích khách sạn theo hóa đơn @Model.HoaDon.MaHoaDon</td>
+                                    <td class="text-center">Gói</td>
+                                    <td class="text-center">10%</td>
+                                    <td class="text-end fw-semibold">@Model.CongTienHangTruocThue.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="text-end fw-semibold">Cộng tiền hàng (trước thuế GTGT):</td>
+                                <td class="text-end fw-bold">@Model.CongTienHangTruocThue.ToString("N0") đ</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-semibold">Thuế suất GTGT: <strong>10%</strong> &nbsp;|&nbsp; Tiền thuế GTGT:</td>
+                                <td class="text-end fw-bold">@Model.TienThueGTGT.ToString("N0") đ</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold text-uppercase text-primary">Tổng cộng tiền thanh toán (đã gồm VAT):</td>
+                                <td class="text-end fw-bold fs-5 text-danger">@Model.TongThanhToanSauThue.ToString("N0") đ</td>
+                            </tr>
+                            @if (tienCoc > 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-end small text-muted">Đã đối trừ tiền đặt cọc trước:</td>
+                                    <td class="text-end small fw-semibold text-primary">-@tienCoc.ToString("N0") đ</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end small fw-bold">Số tiền thực thu còn lại trên hóa đơn:</td>
+                                    <td class="text-end small fw-bold text-success">@((Model.HoaDon.TongTienThanhToan ?? 0m).ToString("N0")) đ</td>
+                                </tr>
+                            }
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="mb-4 p-3 rounded-3 bg-light border">
+                    <strong>Số tiền viết bằng chữ:</strong>
+                    <span class="fst-italic fw-semibold text-primary">@Model.SoTienBangChu</span>
+                </div>
+
+                <!-- Khu vực Chữ ký số điện tử -->
+                <div class="row pt-3 text-center g-4">
+                    <div class="col-md-5">
+                        <div class="fw-bold">Người mua hàng</div>
+                        <div class="small text-muted fst-italic">(Ký, ghi rõ họ tên)</div>
+                        <div style="height: 68px;"></div>
+                        <div class="small fw-semibold">@(string.IsNullOrWhiteSpace(Model.TenDonViMua) ? "" : Model.TenDonViMua)</div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="fw-bold mb-2">Người bán hàng (Đơn vị phát hành)</div>
+                        <div class="vat-stamp-box text-start d-inline-block">
+                            <div class="fw-bold text-success small">
+                                <i class="bi bi-patch-check-fill me-1"></i>Signature Valid — Đã ký điện tử hợp lệ
+                            </div>
+                            <div class="small fw-bold mt-1">Ký bởi: CÔNG TY TNHH KHÁCH SẠN GRAND HORIZON</div>
+                            <div class="small text-muted">Ngày ký: @DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                            <div class="small text-muted">Người lập: @(User.Identity?.Name ?? "KeToan") @(Model.DaPhatHanh ? "• Đã ghi nhận Nhật ký hệ thống" : "")</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

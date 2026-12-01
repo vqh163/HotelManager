@@ -1,0 +1,8 @@
+{
+  "SessionTimeout": 45,
+  "YeuCauMatKhauManh": true,
+  "MaxLoginAttempts": 4,
+  "BatLogKiemToan": true,
+  "CapNhatLanCuoi": "2026-11-30T00:09:04.0877644+07:00",
+  "NguoiCapNhat": "admin"
+}

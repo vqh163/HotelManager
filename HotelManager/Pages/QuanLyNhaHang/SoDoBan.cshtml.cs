@@ -228,6 +228,12 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         // Gửi yêu cầu thanh toán sang Quầy Thu Ngân
         public async Task<IActionResult> OnPostYeuCauThanhToanAsync(string maBan, string maHoaDon)
         {
+            if (KiemTraChiXemSoDo())
+            {
+                TempData["ErrorMessage"] = "Tài khoản Thu ngân chỉ được xem tình trạng bàn, không thao tác gửi yêu cầu thanh toán từ Sơ đồ bàn!";
+                return RedirectToPage();
+            }
+
             try
             {
                 var hoaDon = await _context.HOA_DON_NHA_HANG

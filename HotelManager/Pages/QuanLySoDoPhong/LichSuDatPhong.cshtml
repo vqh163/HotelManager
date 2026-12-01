@@ -1,66 +1,103 @@
 ﻿@page
 @model HotelManager.Pages.QuanLySoDoPhong.LichSuDatPhongModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Lịch sử đặt phòng";
+    var upgradeJson = JsonSerializer.Serialize(Model.PhongNangHangTheoChiTiet);
 }
 
 <div class="container py-5 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold text-primary"><i class="bi bi-clock-history me-2"></i>LỊCH SỬ ĐẶT PHÒNG</h3>
+        <h3 class="fw-bold text-primary mb-0"><i class="bi bi-clock-history me-2"></i>LỊCH SỬ ĐẶT PHÒNG</h3>
         <a asp-page="/QuanLySoDoPhong/TimPhong" class="btn btn-outline-secondary rounded-pill fw-bold"><i class="bi bi-arrow-left me-1"></i> Quay lại</a>
     </div>
 
     @if (!string.IsNullOrEmpty(Model.ThongBao))
     {
-        <div class="alert @(Model.ThongBao.Contains("❌") ? "alert-danger" : "alert-success") fw-bold shadow-sm alert-dismissible fade show">
+        bool laLoi = Model.ThongBao.Contains("❌")
+            || Model.ThongBao.Contains("Lỗi", StringComparison.OrdinalIgnoreCase)
+            || Model.ThongBao.Contains("Không thể", StringComparison.OrdinalIgnoreCase)
+            || Model.ThongBao.Contains("Không tìm thấy", StringComparison.OrdinalIgnoreCase);
+        <div class="alert @(laLoi ? "alert-danger" : "alert-success") fw-bold shadow-sm alert-dismissible fade show">
             @Model.ThongBao
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
 
-    <ul class="nav nav-pills mb-4 bg-white p-2 rounded-pill shadow-sm" id="bookingTabs" role="tablist">
+    <ul class="nav nav-pills mb-4 bg-white p-2 rounded-pill shadow-sm border" id="bookingTabs" role="tablist">
         <li class="nav-item flex-fill text-center" role="presentation">
-            <button class="nav-link active rounded-pill fw-bold w-100" data-bs-toggle="tab" data-bs-target="#upcoming" type="button" role="tab">
-                Sắp tới (@Model.DanhSachSapToi.Count)
+            <button class="nav-link active rounded-pill fw-bold w-100" id="upcoming-tab" data-bs-toggle="tab" data-bs-target="#upcoming" type="button" role="tab" aria-controls="upcoming" aria-selected="true">
+                <i class="bi bi-calendar-event me-1"></i> Sắp tới / Đang ở (@Model.DanhSachSapToi.Count)
             </button>
         </li>
         <li class="nav-item flex-fill text-center" role="presentation">
-            <button class="nav-link rounded-pill fw-bold w-100" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab">
-                Lịch sử / Đã hủy (@Model.DanhSachDaHoanTat.Count)
+            <button class="nav-link rounded-pill fw-bold w-100" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab" aria-controls="completed" aria-selected="false">
+                <i class="bi bi-archive me-1"></i> Lịch sử / Đã hủy (@Model.DanhSachDaHoanTat.Count)
             </button>
         </li>
     </ul>
 
     <div class="tab-content" id="bookingTabsContent">
         <!-- TAB 1: SẮP TỚI -->
-        <div class="tab-pane fade show active" id="upcoming" role="tabpanel">
-            @if(Model.DanhSachSapToi.Count == 0)
+        <div class="tab-pane fade show active" id="upcoming" role="tabpanel" aria-labelledby="upcoming-tab">
+            @if (Model.DanhSachSapToi.Count == 0)
             {
-                <div class="text-center py-5 text-muted">Chưa có đơn đặt phòng nào sắp tới.</div>
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+                    <i class="bi bi-calendar-x fs-1 mb-2 opacity-50"></i>
+                    <div>Chưa có đơn đặt phòng nào sắp tới.</div>
+                </div>
             }
             @foreach (var item in Model.DanhSachSapToi)
             {
+                decimal donGiaHienTai = item.ChiTiet.DonGia ?? item.Phong.GiaTheoNgay ?? 0m;
+                int soNgayO = item.ChiTiet.SoNgayO > 0
+                    ? item.ChiTiet.SoNgayO
+                    : (item.DatPhong.NgayNhan.HasValue && item.DatPhong.NgayTra.HasValue
+                        ? Math.Max(1, (item.DatPhong.NgayTra.Value.Date - item.DatPhong.NgayNhan.Value.Date).Days)
+                        : 1);
+                bool coTheNangHang = Model.PhongNangHangTheoChiTiet.TryGetValue(item.ChiTiet.MaChiTietDatPhong, out var dsNangHang) && dsNangHang.Any();
+                bool dangLuuTru = string.Equals(item.DatPhong.TrangThaiDatPhong, "DANG_O", StringComparison.OrdinalIgnoreCase)
+                               || string.Equals(item.DatPhong.TrangThaiDatPhong, "Đang ở", StringComparison.OrdinalIgnoreCase);
+
                 <div class="card shadow-sm border-0 rounded-4 mb-4 border-start border-warning border-4">
                     <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 border-bottom pb-3 mb-3">
                             <div>
-                                <span class="badge bg-warning text-dark mb-2">@item.DatPhong.TrangThaiDatPhong</span>
-                                <h5 class="fw-bold">Phòng @item.Phong.SoPhong - @item.Phong.LoaiPhong</h5>
-                                <p class="text-muted mb-0"><i class="bi bi-calendar-check me-2"></i>Check-in: @item.DatPhong.NgayNhan?.ToString("dd/MM/yyyy")</p>
+                                <span class="badge @(dangLuuTru ? "bg-info text-dark" : "bg-warning text-dark") mb-2">@item.DatPhong.TrangThaiDatPhong</span>
+                                <h5 class="fw-bold mb-1">Phòng @item.Phong.SoPhong - @item.Phong.LoaiPhong</h5>
+                                <p class="text-muted mb-1">
+                                    <i class="bi bi-calendar-check me-2"></i>@item.DatPhong.NgayNhan?.ToString("dd/MM/yyyy") &rarr; @item.DatPhong.NgayTra?.ToString("dd/MM/yyyy") (@soNgayO đêm)
+                                </p>
+                                <small class="text-muted"><i class="bi bi-tag me-1"></i>Đơn giá: <strong class="text-primary">@donGiaHienTai.ToString("N0") đ/đêm</strong></small>
                             </div>
                             <div class="text-end">
-                                <h5 class="text-danger fw-bold">Đã cọc: @item.DatPhong.TienCoc?.ToString("N0") đ</h5>
-                                <p class="text-muted small">Mã: @item.DatPhong.MaDatPhong</p>
+                                <h5 class="text-danger fw-bold mb-1">Đã cọc: @((item.DatPhong.TienCoc ?? 0m).ToString("N0")) đ</h5>
+                                <p class="text-muted small mb-0">Mã: <code>@item.DatPhong.MaDatPhong</code></p>
                             </div>
                         </div>
-                        <div class="d-flex justify-content-end gap-2">
-                            @if (item.DatPhong.TrangThaiDatPhong != "DANG_O")
+                        @if (!string.IsNullOrEmpty(item.DatPhong.GhiChu))
+                        {
+                            <div class="small text-muted mb-3"><i class="bi bi-info-circle me-1"></i>@item.DatPhong.GhiChu</div>
+                        }
+                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                            @if (!dangLuuTru)
                             {
-                                <button class="btn btn-outline-primary fw-bold rounded-pill px-4" onclick="alert('Tính năng Nâng hạng phòng đang được cập nhật ở luồng sau!')">
-                                    <i class="bi bi-arrow-up-circle me-1"></i> Nâng hạng
-                                </button>
-                                <button class="btn btn-danger fw-bold rounded-pill px-4"
-                                        onclick="showCancelModal('@item.DatPhong.MaDatPhong', '@item.DatPhong.NgayNhan?.ToString("yyyy-MM-dd")', @(item.DatPhong.TienCoc ?? 0))">
+                                if (coTheNangHang)
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-primary fw-bold rounded-pill px-4"
+                                            onclick="showUpgradeModal('@item.DatPhong.MaDatPhong', '@item.ChiTiet.MaChiTietDatPhong', 'Phòng @item.Phong.SoPhong - @item.Phong.LoaiPhong', @donGiaHienTai.ToString(System.Globalization.CultureInfo.InvariantCulture), @soNgayO)">
+                                        <i class="bi bi-arrow-up-circle me-1"></i> Nâng hạng phòng
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary align-self-center px-3 py-2 rounded-pill">
+                                        <i class="bi bi-stars me-1"></i> Đang ở hạng cao nhất / Hết phòng hạng trên
+                                    </span>
+                                }
+                                <button type="button" class="btn btn-danger fw-bold rounded-pill px-4"
+                                        onclick="showCancelModal('@item.DatPhong.MaDatPhong', '@item.DatPhong.NgayNhan?.ToString("yyyy-MM-dd")', @((item.DatPhong.TienCoc ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture)))">
                                     <i class="bi bi-x-circle me-1"></i> Hủy phòng
                                 </button>
                             }
@@ -77,31 +114,38 @@
         </div>
 
         <!-- TAB 2: LỊCH SỬ -->
-        <div class="tab-pane fade" id="completed" role="tabpanel">
-            @if(Model.DanhSachDaHoanTat.Count == 0)
+        <div class="tab-pane fade" id="completed" role="tabpanel" aria-labelledby="completed-tab">
+            @if (Model.DanhSachDaHoanTat.Count == 0)
             {
-                <div class="text-center py-5 text-muted">Chưa có lịch sử giao dịch.</div>
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+                    <i class="bi bi-journal-x fs-1 mb-2 opacity-50"></i>
+                    <div>Chưa có lịch sử giao dịch.</div>
+                </div>
             }
             @foreach (var item in Model.DanhSachDaHoanTat)
             {
-                bool isCancelled = item.DatPhong.TrangThaiDatPhong == "Đã hủy";
-                <div class="card shadow-sm border-0 rounded-4 bg-light mb-4 border-start @(isCancelled ? "border-danger" : "border-success") border-4">
-                    <div class="card-body p-4 opacity-75">
-                        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+                bool isCancelled = (item.DatPhong.TrangThaiDatPhong ?? "").Contains("hủy", StringComparison.OrdinalIgnoreCase);
+                decimal donGia = item.ChiTiet.DonGia ?? item.Phong.GiaTheoNgay ?? 0m;
+                int soNgay = item.ChiTiet.SoNgayO > 0
+                    ? item.ChiTiet.SoNgayO
+                    : (item.DatPhong.NgayNhan.HasValue && item.DatPhong.NgayTra.HasValue
+                        ? Math.Max(1, (item.DatPhong.NgayTra.Value.Date - item.DatPhong.NgayNhan.Value.Date).Days)
+                        : 1);
+                decimal tongTien = donGia * soNgay;
+
+                <div class="card shadow-sm border-0 rounded-4 mb-4 border-start @(isCancelled ? "border-danger" : "border-success") border-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 border-bottom pb-3 mb-3">
                             <div>
                                 <span class="badge @(isCancelled ? "bg-danger" : "bg-success") mb-2">@item.DatPhong.TrangThaiDatPhong</span>
-                                <h5 class="fw-bold">Phòng @item.Phong.SoPhong - @item.Phong.LoaiPhong</h5>
-                                <p class="text-muted mb-0"><i class="bi bi-calendar-check me-2"></i>@item.DatPhong.NgayNhan?.ToString("dd/MM/yyyy") - @item.DatPhong.NgayTra?.ToString("dd/MM/yyyy")</p>
+                                <h5 class="fw-bold mb-1">Phòng @item.Phong.SoPhong - @item.Phong.LoaiPhong</h5>
+                                <p class="text-muted mb-0">
+                                    <i class="bi bi-calendar-check me-2"></i>@item.DatPhong.NgayNhan?.ToString("dd/MM/yyyy") - @item.DatPhong.NgayTra?.ToString("dd/MM/yyyy") (@soNgay đêm)
+                                </p>
                             </div>
                             <div class="text-end">
-                                @{
-                                    // SỬA LỖI CS1503: Ép kiểu an toàn không dùng TryParse
-                                    decimal donGia = Convert.ToDecimal(item.ChiTiet.DonGia);
-                                    int soNgay = Convert.ToInt32(item.ChiTiet.SoNgayO);
-                                    if (soNgay <= 0) soNgay = 1;
-                                    decimal tongTien = donGia * soNgay;
-                                }
-                                <h5 class="text-dark fw-bold">Tổng hóa đơn: @tongTien.ToString("N0") đ</h5>
+                                <h5 class="fw-bold mb-1">Tiền phòng: @tongTien.ToString("N0") đ</h5>
+                                <p class="text-muted small mb-0">Mã: <code>@item.DatPhong.MaDatPhong</code></p>
                             </div>
                         </div>
                         @if (isCancelled && !string.IsNullOrEmpty(item.DatPhong.GhiChu))
@@ -123,8 +167,62 @@
     </div>
 </div>
 
+<!-- MODAL NÂNG HẠNG PHÒNG (UC_03) -->
+<div class="modal fade" id="upgradeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="bi bi-arrow-up-circle-fill me-2"></i>Nâng hạng phòng (UC_03)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="NangHangPhong">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="maDatPhong" id="upgradeMaDatPhong" />
+                    <input type="hidden" name="maChiTietDatPhong" id="upgradeMaChiTiet" />
+
+                    <div class="bg-light p-3 rounded-3 border mb-3">
+                        <div class="small text-muted">Phòng hiện tại</div>
+                        <div class="fw-bold" id="upgradePhongCu"></div>
+                        <div class="small text-muted mt-1">Đơn giá hiện tại: <strong id="upgradeGiaCu"></strong> &times; <strong id="upgradeSoNgay"></strong> đêm</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Chọn phòng hạng cao hơn còn trống</label>
+                        <select name="maPhongMoi" id="upgradeSelectPhong" class="form-select" required onchange="capNhatDuToanNangHang()"></select>
+                    </div>
+
+                    <div class="bg-light p-3 rounded-3 border">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Giá phòng mới / đêm:</span>
+                            <span class="fw-bold text-primary" id="upgradeGiaMoi">0 đ</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Chênh lệch / đêm:</span>
+                            <span class="fw-bold text-warning" id="upgradeChenhLechDem">+0 đ</span>
+                        </div>
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">Tổng chênh lệch dự kiến:</span>
+                            <span class="fw-bold text-success fs-5" id="upgradeTongChenhLech">+0 đ</span>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0 fst-italic">
+                            * Phần chênh lệch nâng hạng sẽ được tự động cập nhật vào Hóa đơn khi Check-out.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pb-4 justify-content-center">
+                    <button type="button" class="btn btn-outline-secondary fw-bold px-4 rounded-pill" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4 rounded-pill shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Xác nhận nâng hạng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL HỦY PHÒNG -->
-<div class="modal fade" id="cancelModal" tabindex="-1">
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-danger text-white border-0 rounded-top-4">
@@ -135,7 +233,7 @@
                 <div class="modal-body p-4">
                     <input type="hidden" name="maDatPhong" id="cancelMaDatPhong" />
                     <p class="fs-5 text-center mb-4">Bạn có chắc chắn muốn hủy đặt phòng này?</p>
-                    
+
                     <div class="bg-light p-3 rounded-3 border">
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">Tiền đã cọc:</span>
@@ -147,14 +245,14 @@
                         </div>
                         <hr />
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="fw-bold text-dark">Dự kiến hoàn trả:</span>
+                            <span class="fw-bold">Dự kiến hoàn trả:</span>
                             <span class="fw-bold text-success fs-4" id="lblTienHoan">0 đ</span>
                         </div>
                         <p class="text-danger small mt-2 mb-0 fst-italic" id="lblGhiChu"></p>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pb-4 justify-content-center">
-                    <button type="button" class="btn btn-light fw-bold px-4 rounded-pill" data-bs-dismiss="modal">Giữ phòng</button>
+                    <button type="button" class="btn btn-outline-secondary fw-bold px-4 rounded-pill" data-bs-dismiss="modal">Giữ phòng</button>
                     <button type="submit" class="btn btn-danger fw-bold px-4 rounded-pill shadow-sm">Xác nhận Hủy</button>
                 </div>
             </form>
@@ -164,16 +262,73 @@
 
 @section Scripts {
     <script>
+        const upgradeOptionsByDetail = @Html.Raw(upgradeJson);
+        const vndFormatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+        let currentUpgradeState = { giaCu: 0, soNgay: 1, options: [] };
+
+        // Đảm bảo chuyển Tab hoạt động ổn định 100%
+        document.querySelectorAll('#bookingTabs button[data-bs-toggle="tab"]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const targetSel = this.getAttribute('data-bs-target');
+                if (!targetSel) return;
+                document.querySelectorAll('#bookingTabs .nav-link').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-selected', 'false');
+                });
+                this.classList.add('active');
+                this.setAttribute('aria-selected', 'true');
+                document.querySelectorAll('#bookingTabsContent .tab-pane').forEach(p => {
+                    p.classList.remove('show', 'active');
+                });
+                const pane = document.querySelector(targetSel);
+                if (pane) pane.classList.add('show', 'active');
+            });
+        });
+
+        function showUpgradeModal(maDP, maCT, phongCuLabel, giaCu, soNgay) {
+            const options = upgradeOptionsByDetail[maCT] || [];
+            if (options.length === 0) return;
+
+            currentUpgradeState = { giaCu: Number(giaCu), soNgay: Number(soNgay) || 1, options };
+            document.getElementById('upgradeMaDatPhong').value = maDP;
+            document.getElementById('upgradeMaChiTiet').value = maCT;
+            document.getElementById('upgradePhongCu').innerText = phongCuLabel;
+            document.getElementById('upgradeGiaCu').innerText = vndFormatter.format(currentUpgradeState.giaCu);
+            document.getElementById('upgradeSoNgay').innerText = currentUpgradeState.soNgay;
+
+            const sel = document.getElementById('upgradeSelectPhong');
+            sel.innerHTML = '';
+            options.forEach(opt => {
+                const o = document.createElement('option');
+                o.value = opt.MaPhong;
+                o.textContent = `Phòng ${opt.SoPhong} - ${opt.LoaiPhong} (${opt.SucChua} khách) — ${vndFormatter.format(opt.GiaTheoNgay)}/đêm`;
+                sel.appendChild(o);
+            });
+
+            capNhatDuToanNangHang();
+            new bootstrap.Modal(document.getElementById('upgradeModal')).show();
+        }
+
+        function capNhatDuToanNangHang() {
+            const sel = document.getElementById('upgradeSelectPhong');
+            const opt = currentUpgradeState.options.find(x => x.MaPhong === sel.value);
+            if (!opt) return;
+            const chenhDem = Math.max(0, Number(opt.GiaTheoNgay) - currentUpgradeState.giaCu);
+            const tongChenh = chenhDem * currentUpgradeState.soNgay;
+            document.getElementById('upgradeGiaMoi').innerText = vndFormatter.format(opt.GiaTheoNgay);
+            document.getElementById('upgradeChenhLechDem').innerText = '+' + vndFormatter.format(chenhDem);
+            document.getElementById('upgradeTongChenhLech').innerText = '+' + vndFormatter.format(tongChenh);
+        }
+
         function showCancelModal(maDP, ngayNhanStr, tienCoc) {
             document.getElementById('cancelMaDatPhong').value = maDP;
-            const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-            document.getElementById('lblTienCoc').innerText = formatter.format(tienCoc);
+            document.getElementById('lblTienCoc').innerText = vndFormatter.format(tienCoc);
 
             const ngayNhan = new Date(ngayNhanStr);
             const homNay = new Date();
-            ngayNhan.setHours(0,0,0,0);
-            homNay.setHours(0,0,0,0);
-            
+            ngayNhan.setHours(0, 0, 0, 0);
+            homNay.setHours(0, 0, 0, 0);
+
             const diffDays = Math.ceil((ngayNhan - homNay) / (1000 * 60 * 60 * 24));
             document.getElementById('lblSoNgay').innerText = diffDays + " ngày";
 
@@ -191,7 +346,7 @@
                 ghiChu = "Hủy dưới 5 ngày, không được hoàn cọc theo quy định.";
             }
 
-            document.getElementById('lblTienHoan').innerText = formatter.format(tienHoan);
+            document.getElementById('lblTienHoan').innerText = vndFormatter.format(tienHoan);
             document.getElementById('lblGhiChu').innerText = ghiChu;
 
             new bootstrap.Modal(document.getElementById('cancelModal')).show();

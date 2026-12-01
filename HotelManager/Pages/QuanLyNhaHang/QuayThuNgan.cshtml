@@ -263,9 +263,16 @@
                         <label class="form-label text-muted small fw-bold text-uppercase">Mã Giảm Giá / Voucher</label>
                         <div class="input-group">
                             <span class="input-group-text bg-white border-end-0"><i class="bi bi-ticket-perforated text-muted"></i></span>
-                            <input type="text" name="maVoucher" id="inputMaVoucher" class="form-control border-start-0 border-end-0" placeholder="VD: HOLIDAY2024, VIP10..." />
+                            <input type="text" name="maVoucher" id="inputMaVoucher" list="dsVoucherNhaHangOptions" class="form-control border-start-0 border-end-0 text-uppercase" placeholder="VD: HOLIDAY2024, VIP10..." />
                             <button class="btn text-primary fw-bold border-start-0 bg-white border" type="submit" id="btnApDungVoucher" disabled>Áp Dụng</button>
                         </div>
+                        <datalist id="dsVoucherNhaHangOptions">
+                            @foreach (var item in Model.DanhSachGoiYVoucher)
+                            {
+                                var parts = item.Split('|', 2);
+                                <option value="@parts[0]" label="@(parts.Length > 1 ? parts[1] : parts[0])"></option>
+                            }
+                        </datalist>
                     </form>
 
                     <!-- FORM ÁP DỤNG CHIẾT KHẤU HẠNG THÀNH VIÊN VIP (BẠC 3%, VÀNG 5%, KIM CƯƠNG 10%) -->
@@ -486,7 +493,8 @@
             </div>
             <div class="modal-body p-4">
                 <div class="text-center border-bottom pb-3 mb-3">
-                    <h5 class="fw-bold mb-1">GRAND HORIZON HOTEL - NHÀ HÀNG</h5>
+                    <img src="~/images/logo.png" alt="Grand Horizon Hotel" style="height: 44px; width: auto; object-fit: contain;" class="d-block mx-auto mb-2" />
+                    <div class="fw-bold small text-uppercase text-dark mb-1">NHÀ HÀNG GRAND HORIZON</div>
                     <div class="small text-muted">Phiếu xem trước hóa đơn (Chưa chốt thanh toán)</div>
                 </div>
 

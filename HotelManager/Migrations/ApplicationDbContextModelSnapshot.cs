@@ -791,6 +791,77 @@ namespace HotelManager.Migrations
                     b.ToTable("KHO_VAT_TU");
                 });
 
+            modelBuilder.Entity("HotelManager.Models.KHUYEN_MAI", b =>
+                {
+                    b.Property<string>("MaKhuyenMai")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("DaSuDung")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DonToiThieu")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<decimal>("GiaTriGiam")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<decimal?>("GiamToiDa")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<string>("LoaiGiam")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("MoTa")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("NgayBatDau")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayKetThuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NguoiTao")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PhamViApDung")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("SoLuongToiDa")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TenChuongTrinh")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("MaKhuyenMai");
+
+                    b.HasIndex("MaCode")
+                        .IsUnique();
+
+                    b.ToTable("KHUYEN_MAI");
+                });
+
             modelBuilder.Entity("HotelManager.Models.LICH_LAM_VIEC", b =>
                 {
                     b.Property<string>("MaLich")

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using HotelManager.Data;
+using HotelManager.Helpers;
 using HotelManager.Models;
 using System;
 using System.Collections.Generic;
@@ -103,7 +104,7 @@ namespace HotelManager.Pages.QuanLyThanhToan
 
                 _context.THANH_TOAN.Add(new THANH_TOAN
                 {
-                    MaThanhToan = "TT" + DateTime.Now.ToString("yyMMddHHmmssff"),
+                    MaThanhToan = BaoMatHelper.SinhMaNgauNhien("TT"),
                     HOA_DONMaHoaDon = hdDb.MaHoaDon,
                     SoTien = soTienThucThu,
                     PhuongThucThanhToan = Input.PhuongThucThanhToan,
@@ -112,10 +113,24 @@ namespace HotelManager.Pages.QuanLyThanhToan
                     TrangThaiGiaoDich = "Thành công"
                 });
 
+                // Đồng bộ tích điểm thưởng thành viên (1 điểm / 100.000đ) khi thu tiền từng hóa đơn (kể cả hóa đơn đã chia/tách)
+                int diemCong = (int)Math.Floor(soTienThucThu / 100000m);
+                if (diemCong > 0 && !string.IsNullOrWhiteSpace(hdDb.KHACH_HANGMaKH))
+                {
+                    var khDb = await _context.KHACH_HANG.FirstOrDefaultAsync(k => k.MaKH == hdDb.KHACH_HANGMaKH);
+                    if (khDb != null)
+                    {
+                        int tongDiemMoi = (khDb.DiemThuong ?? 0) + diemCong;
+                        khDb.DiemThuong = tongDiemMoi;
+                        khDb.HangThanhVien = HangSoHeThong.XacDinhHangThanhVien(tongDiemMoi);
+                    }
+                }
+
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-                ThongBao = $"Thanh toán thành công hóa đơn [{hdDb.MaHoaDon}] ({soTienThucThu:N0} ₫) qua {Input.PhuongThucThanhToan}.";
+                ThongBao = $"Thanh toán thành công hóa đơn [{hdDb.MaHoaDon}] ({soTienThucThu:N0} ₫) qua {Input.PhuongThucThanhToan}."
+                    + (diemCong > 0 ? $" (+{diemCong} điểm thưởng)" : "");
                 return RedirectToPage();
             }
             catch (Exception ex)

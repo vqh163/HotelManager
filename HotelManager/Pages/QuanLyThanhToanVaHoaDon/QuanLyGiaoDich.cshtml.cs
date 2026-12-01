@@ -162,12 +162,37 @@ namespace HotelManager.Pages.QuanLyThanhToan
         {
             var thuVao = list.Where(t => (t.SoTien ?? 0) > 0 && t.TrangThaiGiaoDich != "Đã hoàn tiền").ToList();
             TongThuVao = thuVao.Sum(t => t.SoTien ?? 0);
-            TongHoanTra = list.Where(t => (t.SoTien ?? 0) < 0 || t.TrangThaiGiaoDich == "Đã hoàn tiền").Sum(t => Math.Abs(t.SoTien ?? 0));
 
-            TongTienMat = thuVao.Where(t => t.PhuongThucThanhToan == "Tiền mặt").Sum(t => t.SoTien ?? 0);
-            TongVietQR = thuVao.Where(t => t.PhuongThucThanhToan != null && t.PhuongThucThanhToan.Contains("VietQR")).Sum(t => t.SoTien ?? 0);
-            TongThe = thuVao.Where(t => t.PhuongThucThanhToan != null && t.PhuongThucThanhToan.Contains("Thẻ")).Sum(t => t.SoTien ?? 0);
-            TongVi = thuVao.Where(t => t.PhuongThucThanhToan != null && t.PhuongThucThanhToan.Contains("Ví")).Sum(t => t.SoTien ?? 0);
+            // Chỉ cộng các bút toán đảo âm (hoặc dòng hoàn tiền không có bút toán đảo âm) để KHÔNG bị tính đúp 2 lần
+            var butToanAm = list.Where(t => (t.SoTien ?? 0) < 0).ToList();
+            TongHoanTra = butToanAm.Any()
+                ? butToanAm.Sum(t => Math.Abs(t.SoTien ?? 0))
+                : list.Where(t => t.TrangThaiGiaoDich == "Đã hoàn tiền").Sum(t => Math.Abs(t.SoTien ?? 0));
+
+            TongTienMat = thuVao.Where(t =>
+                !string.IsNullOrEmpty(t.PhuongThucThanhToan) &&
+                t.PhuongThucThanhToan.Contains("Tiền mặt", StringComparison.OrdinalIgnoreCase))
+                .Sum(t => t.SoTien ?? 0);
+
+            TongVietQR = thuVao.Where(t =>
+                !string.IsNullOrEmpty(t.PhuongThucThanhToan) &&
+                (t.PhuongThucThanhToan.Contains("VietQR", StringComparison.OrdinalIgnoreCase) ||
+                 t.PhuongThucThanhToan.Contains("Chuyển khoản", StringComparison.OrdinalIgnoreCase) ||
+                 t.PhuongThucThanhToan.Contains("QR", StringComparison.OrdinalIgnoreCase)))
+                .Sum(t => t.SoTien ?? 0);
+
+            TongThe = thuVao.Where(t =>
+                !string.IsNullOrEmpty(t.PhuongThucThanhToan) &&
+                (t.PhuongThucThanhToan.Contains("Thẻ", StringComparison.OrdinalIgnoreCase) ||
+                 t.PhuongThucThanhToan.Contains("POS", StringComparison.OrdinalIgnoreCase)))
+                .Sum(t => t.SoTien ?? 0);
+
+            TongVi = thuVao.Where(t =>
+                !string.IsNullOrEmpty(t.PhuongThucThanhToan) &&
+                (t.PhuongThucThanhToan.Contains("Ví", StringComparison.OrdinalIgnoreCase) ||
+                 t.PhuongThucThanhToan.Contains("MoMo", StringComparison.OrdinalIgnoreCase) ||
+                 t.PhuongThucThanhToan.Contains("VNPay", StringComparison.OrdinalIgnoreCase)))
+                .Sum(t => t.SoTien ?? 0);
 
             if (TongThuVao > 0)
             {

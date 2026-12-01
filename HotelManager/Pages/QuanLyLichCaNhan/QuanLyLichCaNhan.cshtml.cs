@@ -101,7 +101,11 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
 
         public string EmployeeDataJson { get; set; } = "{}";
 
-        private bool LaCapQuanLy => User.IsInRole(HangSoHeThong.VaiTroQuanLy) || User.IsInRole(HangSoHeThong.VaiTroGiamDoc);
+        private bool LaCapQuanLy =>
+            User.IsInRole(HangSoHeThong.VaiTroQuanLy) ||
+            User.IsInRole(HangSoHeThong.VaiTroGiamDoc) ||
+            User.IsInRole(HangSoHeThong.VaiTroQuanTri) ||
+            User.IsInRole(HangSoHeThong.VaiTroQuanTriCu);
 
         // Lấy chính xác (MaNV, HoTen) của nhân viên đang đăng nhập từ Cookie Claim & SQL Server
         private async Task<(string? MaNV, string HoTen)> LayNhanVienDangNhapAsync()
@@ -138,12 +142,6 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
 
                 var roleClaim = User.FindFirst(ClaimTypes.Role);
                 EmployeeRole = roleClaim != null ? roleClaim.Value : "Nhân viên";
-
-                if (EmployeeRole == HangSoHeThong.VaiTroQuanTri)
-                {
-                    TempData["ThongBaoLoi"] = "Quản trị viên hệ thống không tham gia vào lịch vận hành.";
-                    return RedirectToPage("/QuanTriHeThong/QuanLyTaiKhoan");
-                }
 
                 IsManager = LaCapQuanLy;
 
@@ -303,6 +301,7 @@ namespace HotelManager.Pages.QuanLyLichCaNhan
                 DateTime gioCheckOut = InputData.NgayLamViec.Date.AddHours(14);
                 if (InputData.CaLamViec == "CaChieu") { gioCheckIn = InputData.NgayLamViec.Date.AddHours(14); gioCheckOut = InputData.NgayLamViec.Date.AddHours(22); }
                 else if (InputData.CaLamViec == "CaDem") { gioCheckIn = InputData.NgayLamViec.Date.AddHours(22); gioCheckOut = InputData.NgayLamViec.Date.AddDays(1).AddHours(6); }
+                else if (InputData.CaLamViec == "CaHanhChinh") { gioCheckIn = InputData.NgayLamViec.Date.AddHours(8); gioCheckOut = InputData.NgayLamViec.Date.AddHours(17); }
                 else if (InputData.CaLamViec == "Khac" && TimeSpan.TryParse(InputData.TuChonBatDau, out var start) && TimeSpan.TryParse(InputData.TuChonKetThuc, out var end))
                 {
                     gioCheckIn = InputData.NgayLamViec.Date.Add(start);

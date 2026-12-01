@@ -56,6 +56,12 @@ namespace HotelManager.Pages.QuanLySoDoPhong
         // Danh sách tên các trường đang bị thiếu trong hồ sơ để nhắc khách hàng cập nhật
         public string DanhSachTruongThieu { get; set; } = string.Empty;
 
+        // Mã Voucher / Khuyến mãi tùy chọn đồng bộ từ bảng KHUYEN_MAI
+        [BindProperty]
+        public string? MaVoucher { get; set; }
+
+        public List<KHUYEN_MAI> DanhSachVoucherPhong { get; set; } = new();
+
         // Hàm phụ trợ: Tải lại thông tin phòng và kiểm tra tình trạng hồ sơ khách hàng
         private async Task<bool> LoadPageDataAsync(string id, bool isGetRequest)
         {
@@ -65,6 +71,19 @@ namespace HotelManager.Pages.QuanLySoDoPhong
 
             if (phong == null) return false;
             PhongDuocChon = phong;
+
+            // Tải các mã Voucher phòng còn hiệu lực để gợi ý cho khách hàng / lễ tân
+            DateTime today = DateTime.Today;
+            var dsKm = await _context.KHUYEN_MAI.AsNoTracking()
+                .Where(k => k.TrangThai == "Hoạt động"
+                         && k.NgayBatDau <= today
+                         && k.NgayKetThuc >= today
+                         && (k.PhamViApDung == "Tất cả" || k.PhamViApDung == "Phòng"))
+                .OrderByDescending(k => k.ThoiGianTao)
+                .ToListAsync();
+            DanhSachVoucherPhong = dsKm
+                .Where(k => !k.SoLuongToiDa.HasValue || k.SoLuongToiDa.Value <= 0 || k.DaSuDung < k.SoLuongToiDa.Value)
+                .ToList();
 
             // Kiểm tra nếu người dùng đã đăng nhập
             if (User.Identity != null && User.Identity.IsAuthenticated)
@@ -283,6 +302,7 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 bool isStaffBooking = taiKhoanDangNhap != null &&
                                      (taiKhoanDangNhap.VaiTro == "Lễ tân" ||
                                       taiKhoanDangNhap.VaiTro == "Quản lý" ||
+                                      taiKhoanDangNhap.VaiTro == "Giám đốc" ||
                                       taiKhoanDangNhap.VaiTro == "Sales" ||
                                       taiKhoanDangNhap.VaiTro == "Quản trị viên");
 
@@ -346,6 +366,14 @@ namespace HotelManager.Pages.QuanLySoDoPhong
 
                         if (khUpdate != null)
                         {
+                            // Chặn khách hàng bị Blacklist tự đặt phòng trực tuyến
+                            if (khUpdate.Blacklist == "Có" || khUpdate.Blacklist == "True")
+                            {
+                                await transaction.RollbackAsync();
+                                ModelState.AddModelError(string.Empty, "Tài khoản của bạn hiện đang nằm trong danh sách hạn chế (Blacklist) và không thể đặt phòng trực tuyến. Vui lòng liên hệ bộ phận Lễ tân!");
+                                return Page();
+                            }
+
                             // Tự động cập nhật bổ sung các thông tin còn thiếu (như CCCD, SĐT...) vào hồ sơ của khách
                             khUpdate.HoTen = hoTenChuan;
                             khUpdate.SoCCCD = cccdChuan;
@@ -398,6 +426,39 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 ThongTinDatPhong.KenhDatPhong = isStaffBooking ? "Trực tiếp tại quầy" : "Website Trực tuyến";
 
                 int soNgayO = Math.Max(1, (requestedOut.Date - requestedIn.Date).Days);
+                decimal donGiaLuu = phong.GiaTheoNgay ?? 0m;
+
+                // Xác thực & áp dụng Mã Voucher / Khuyến mãi (nếu có nhập)
+                if (!string.IsNullOrWhiteSpace(MaVoucher))
+                {
+                    string codeChuan = MaVoucher.Trim().ToUpperInvariant();
+                    var km = await _context.KHUYEN_MAI.FirstOrDefaultAsync(k => k.MaCode == codeChuan);
+                    if (km == null)
+                    {
+                        await transaction.RollbackAsync();
+                        ModelState.AddModelError("MaVoucher", $"Mã khuyến mãi '{codeChuan}' không tồn tại trong hệ thống.");
+                        return Page();
+                    }
+
+                    decimal tongTienGoc = donGiaLuu * soNgayO;
+                    var (hopLe, loi) = km.KiemTraHopLe("Phòng", tongTienGoc, DateTime.Now);
+                    if (!hopLe)
+                    {
+                        await transaction.RollbackAsync();
+                        ModelState.AddModelError("MaVoucher", loi);
+                        return Page();
+                    }
+
+                    decimal soTienGiam = km.TinhSoTienGiam(tongTienGoc);
+                    donGiaLuu = Math.Max(0m, Math.Round((tongTienGoc - soTienGiam) / soNgayO, 0));
+                    km.DaSuDung += 1;
+
+                    string tagVoucher = $"[Voucher {km.MaCode}: -{soTienGiam:N0}đ]";
+                    string ghiChuMoi = string.IsNullOrWhiteSpace(ThongTinDatPhong.GhiChu)
+                        ? tagVoucher
+                        : $"{tagVoucher} {ThongTinDatPhong.GhiChu.Trim()}";
+                    ThongTinDatPhong.GhiChu = ghiChuMoi.Length > 255 ? ghiChuMoi.Substring(0, 255) : ghiChuMoi;
+                }
 
                 _context.DAT_PHONG.Add(ThongTinDatPhong);
 
@@ -406,7 +467,7 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                     MaChiTietDatPhong = $"CT{timestamp}{randomSuffix}",
                     DAT_PHONGMaDatPhong = ThongTinDatPhong.MaDatPhong,
                     PHONGMaPhong = phong.MaPhong,
-                    DonGia = phong.GiaTheoNgay,
+                    DonGia = donGiaLuu,
                     SoNgayO = soNgayO
                 };
                 _context.CHI_TIET_DAT_PHONG.Add(chiTiet);

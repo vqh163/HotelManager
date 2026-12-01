@@ -6,7 +6,7 @@
 
 <div class="container py-4">
     <div class="row justify-content-center">
-        <div class="col-12 col-xl-10">
+        <div class="col-12 col-xl-11">
 
             @if (!string.IsNullOrEmpty(Model.ThongBao))
             {
@@ -44,7 +44,7 @@
                                     <th>CCCD</th>
                                     <th>Liên hệ</th>
                                     <th>Ngày vào làm</th>
-                                    <th class="text-center pe-4">Thao tác</th>
+                                    <th class="text-center pe-4 text-nowrap">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -69,23 +69,25 @@
                                                     <span class="text-muted">@nv.GioiTinh</span>
                                                 }
                                             </td>
-                                            <td><span class="badge bg-info bg-opacity-10 text-info border border-info rounded-pill px-3">@nv.TenChucVu</span></td>
+                                            <td><span class="badge-role @HotelManager.Helpers.HangSoHeThong.LayCssClassVaiTro(nv.TenChucVu)">@nv.TenChucVu</span></td>
                                             <td>@nv.SoCCCD</td>
                                             <td>
                                                 <div class="text-nowrap"><i class="bi bi-telephone-fill text-secondary me-1"></i> @nv.SDT</div>
                                             </td>
                                             <td>@nv.NgayVaoLam?.ToString("dd/MM/yyyy")</td>
-                                            <td class="text-center pe-4">
-                                                <!-- Nút chỉnh sửa thông tin nhân viên -->
-                                                <a asp-page="./SuaThongTin" asp-route-id="@nv.MaNV" class="btn btn-sm btn-outline-warning rounded-pill px-3 me-2">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </a>
-                                                <!-- Form xóa nhân viên -->
-                                                <form method="post" asp-page-handler="Delete" asp-route-id="@nv.MaNV" class="d-inline" onsubmit="return confirm('Xác nhận xóa nhân viên @nv.HoTen?');">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                                                        <i class="bi bi-trash3"></i>
-                                                    </button>
-                                                </form>
+                                            <td class="text-center pe-4 text-nowrap">
+                                                <div class="d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap">
+                                                    <!-- Nút chỉnh sửa thông tin nhân viên -->
+                                                    <a asp-page="./SuaThongTin" asp-route-id="@nv.MaNV" class="btn btn-sm btn-outline-warning rounded-pill px-2" title="Chỉnh sửa thông tin">
+                                                        <i class="bi bi-pencil-square"></i>
+                                                    </a>
+                                                    <!-- Form xóa nhân viên -->
+                                                    <form method="post" asp-page-handler="Delete" asp-route-id="@nv.MaNV" class="d-inline m-0" onsubmit="return confirm('Xác nhận xóa nhân viên @nv.HoTen?');">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Xóa nhân viên">
+                                                            <i class="bi bi-trash3"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
                                             </td>
                                         </tr>
                                     }

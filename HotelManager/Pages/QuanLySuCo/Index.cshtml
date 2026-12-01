@@ -984,7 +984,7 @@
 
             document.getElementById('appUnlockNotice').style.display = (!t.LaKhuVucChung && t.CoKhoaPhong) ? 'block' : 'none';
 
-            new bootstrap.Modal(document.getElementById('approvalModal')).show();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('approvalModal')).show();
         }
 
         function submitRejection() {
@@ -1050,7 +1050,7 @@
                     </div>
                 </div>`;
 
-            new bootstrap.Modal(document.getElementById('detailTicketModal')).show();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('detailTicketModal')).show();
         }
 
         // =====================================================================

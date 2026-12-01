@@ -157,12 +157,13 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     dp.TrangThaiDatPhong.Contains("Hủy", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var hoaDon = dsHoaDonPhong
+                var dsHoaDonCuaDon = dsHoaDonPhong
                     .Where(h => h.DAT_PHONGMaDatPhong == dp.MaDatPhong)
                     .OrderByDescending(h => h.NgayLap)
-                    .FirstOrDefault();
+                    .ToList();
+                var hoaDon = dsHoaDonCuaDon.FirstOrDefault();
 
-                if (hoaDon != null && (hoaDon.TienNhaHang ?? 0m) > 0 && !string.IsNullOrEmpty(dp.MaDatPhong))
+                if (dsHoaDonCuaDon.Sum(h => h.TienNhaHang ?? 0m) > 0 && !string.IsNullOrEmpty(dp.MaDatPhong))
                 {
                     maDatPhongDaGopNhaHang.Add(dp.MaDatPhong);
                 }
@@ -232,15 +233,16 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                               && (!dv.ThoiGianSuDung.HasValue || (dv.ThoiGianSuDung.Value >= mocBatDau && dv.ThoiGianSuDung.Value <= mocKetThuc)))
                     .Sum(dv => dv.ThanhTien ?? ((dv.DonGia ?? 0m) * (dv.SoLuong ?? 0)));
 
-                decimal tienPhongGoc = hoaDon?.TienPhong ?? tienPhongTamTinh;
-                decimal tienDichVuGoc = hoaDon != null
-                    ? (hoaDon.TienDichVu ?? 0m) + (hoaDon.TienNhaHang ?? 0m)
+                decimal tienPhongGoc = dsHoaDonCuaDon.Any() ? dsHoaDonCuaDon.Sum(h => h.TienPhong ?? 0m) : tienPhongTamTinh;
+                decimal tienDichVuGoc = dsHoaDonCuaDon.Any()
+                    ? dsHoaDonCuaDon.Sum(h => (h.TienDichVu ?? 0m) + (h.TienNhaHang ?? 0m))
                     : tienDichVuPhatSinh;
-                decimal chietKhau = hoaDon?.TienGiamGia ?? 0m;
-                decimal thueVat = hoaDon?.TienThueVAT ?? Math.Round((tienPhongGoc + tienDichVuGoc) * 0.10m, 0);
+                decimal chietKhau = dsHoaDonCuaDon.Sum(h => h.TienGiamGia ?? 0m);
+                decimal thueVat = dsHoaDonCuaDon.Any() ? dsHoaDonCuaDon.Sum(h => h.TienThueVAT ?? 0m) : Math.Round((tienPhongGoc + tienDichVuGoc) * 0.10m, 0);
 
-                decimal tongPhaiThuCoThue = hoaDon?.TongTienThanhToan
-                    ?? Math.Max(0m, tienPhongGoc + tienDichVuGoc + thueVat - chietKhau);
+                decimal tongPhaiThuCoThue = dsHoaDonCuaDon.Any()
+                    ? dsHoaDonCuaDon.Sum(h => h.TongTienThanhToan ?? 0m)
+                    : Math.Max(0m, tienPhongGoc + tienDichVuGoc + thueVat - chietKhau);
 
                 // Phân bổ thuế VAT nhất quán theo lựa chọn "Bao gồm thuế phí"
                 decimal tienPhongHienThi = tienPhongGoc;
@@ -267,10 +269,11 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     tongDoanhThu = Math.Max(0m, tienPhongGoc + tienDichVuGoc - chietKhau);
                 }
 
-                // Tiền đã thu từ bảng THANH_TOAN hoặc hóa đơn đã thanh toán / tiền cọc
-                decimal daThuTuGiaoDich = hoaDon != null
+                // Tiền đã thu từ bảng THANH_TOAN của tất cả hóa đơn thuộc đơn đặt phòng (kể cả hóa đơn đã chia/tách)
+                var maHdCuaDonList = dsHoaDonCuaDon.Select(h => h.MaHoaDon).ToList();
+                decimal daThuTuGiaoDich = maHdCuaDonList.Any()
                     ? dsThanhToan
-                        .Where(t => t.HOA_DONMaHoaDon == hoaDon.MaHoaDon && t.TrangThaiGiaoDich != "Thất bại")
+                        .Where(t => t.HOA_DONMaHoaDon != null && maHdCuaDonList.Contains(t.HOA_DONMaHoaDon) && t.TrangThaiGiaoDich != "Thất bại" && t.TrangThaiGiaoDich != "Đã hoàn tiền" && (t.SoTien ?? 0m) > 0)
                         .Sum(t => t.SoTien ?? 0m)
                     : 0m;
 

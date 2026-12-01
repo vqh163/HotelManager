@@ -62,6 +62,8 @@
 
             AddGroup("khachhang", "Khách hàng & Đối tác", "bi-people", new()
             {
+                ("Đặt phòng Đoàn & B2B", "/QuanLySales/DatPhongDoanB2B", "bi-people-fill", "dat phong doan b2b sales nhieu phong cong ty"),
+                ("Khuyến mãi & Voucher", "/QuanLySales/QuanLyKhuyenMai", "bi-ticket-perforated-fill", "khuyen mai voucher ma giam gia sales marketing"),
                 ("Hồ sơ Khách hàng (VIP)", "/QuanLyHoSo/QuanLyKhachHang", "bi-person-lines-fill", "khach hang vip blacklist crm ho so"),
                 ("Đối tác & Công nợ B2B", "/QuanLyHoSo/QuanLyDoiTacB2B", "bi-buildings", "doi tac cong no b2b doanh nghiep"),
                 ("Đánh giá & Khiếu nại", "/QuanLyHoSo/QuanLyDanhGiaKhieuNai", "bi-star-half", "danh gia khieu nai phan hoi review"),
@@ -71,6 +73,7 @@
             AddGroup("taichinh", "Tài chính & Báo cáo", "bi-graph-up-arrow", new()
             {
                 ("Quản lý Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", "bi-file-earmark-spreadsheet", "hoa don thanh toan doanh thu"),
+                ("Xuất Hóa đơn GTGT", "/QuanLyThanhToanVaHoaDon/XuatHoaDonGTGT", "bi-file-earmark-check", "xuat hoa don gtgt vat dien tu"),
                 ("Quầy Thanh toán", "/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", "bi-cash-coin", "quay thanh toan thu tien"),
                 ("Sổ cái Giao dịch", "/QuanLyThanhToanVaHoaDon/QuanLyGiaoDich", "bi-journal-text", "so cai giao dich chuyen khoan"),
                 ("Quản lý Tiền cọc", "/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", "bi-wallet2", "tien coc hoan coc"),
@@ -110,6 +113,7 @@
             {
                 ("Thanh toán & Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", "bi-cash-coin", "thanh toan hoa don"),
                 ("Danh sách Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", "bi-file-earmark-spreadsheet", "hoa don"),
+                ("Xuất Hóa đơn GTGT", "/QuanLyThanhToanVaHoaDon/XuatHoaDonGTGT", "bi-file-earmark-check", "xuat hoa don gtgt vat dien tu"),
                 ("Quản lý Tiền cọc", "/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", "bi-wallet2", "tien coc")
             });
 
@@ -208,6 +212,8 @@
         {
             AddGroup("sales", "Kinh doanh & Phòng", "bi-briefcase", new()
             {
+                ("Đặt phòng Đoàn & B2B", "/QuanLySales/DatPhongDoanB2B", "bi-people-fill", "dat phong doan b2b nhieu phong cong ty"),
+                ("Khuyến mãi & Voucher", "/QuanLySales/QuanLyKhuyenMai", "bi-ticket-perforated-fill", "khuyen mai voucher ma giam gia"),
                 ("Sơ đồ lưới phòng", "/QuanLySoDoPhong/SoDoPhong", "bi-grid-fill", "so do phong"),
                 ("Đặt phòng cho khách", "/QuanLySoDoPhong/TimPhong", "bi-search", "dat phong tim phong"),
                 ("Báo cáo Sales B2B", "/QuanLyBaoCaoThongKe/BaoCaoSalesB2B", "bi-briefcase", "bao cao sales b2b"),
@@ -234,6 +240,7 @@
             AddGroup("taichinh", "Tài chính & Hóa đơn", "bi-cash-coin", new()
             {
                 ("Quản lý Hóa đơn", "/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", "bi-file-earmark-spreadsheet", "hoa don"),
+                ("Xuất Hóa đơn GTGT", "/QuanLyThanhToanVaHoaDon/XuatHoaDonGTGT", "bi-file-earmark-check", "xuat hoa don gtgt vat dien tu"),
                 ("Quầy Thanh toán", "/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", "bi-cash-coin", "thanh toan"),
                 ("Sổ cái Giao dịch", "/QuanLyThanhToanVaHoaDon/QuanLyGiaoDich", "bi-journal-text", "giao dich"),
                 ("Quản lý Tiền cọc", "/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", "bi-wallet2", "tien coc")
@@ -278,6 +285,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Grand Horizon Hotel</title>
+    <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
     <!-- Áp dụng ngay chế độ Sáng/Tối từ localStorage trước khi render để tránh chớp màn hình -->
     <script>
         (function () {
@@ -809,6 +817,14 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        // Đưa mọi Bootstrap Modal ra trực tiếp <body> khi mở để tránh bị container cha che mờ (stacking context)
+        document.addEventListener('show.bs.modal', function (e) {
+            if (e.target && e.target.parentElement !== document.body) {
+                document.body.appendChild(e.target);
+            }
+        });
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

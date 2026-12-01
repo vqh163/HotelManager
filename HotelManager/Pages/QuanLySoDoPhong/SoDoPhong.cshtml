@@ -45,6 +45,51 @@
             transform: translateY(-4px);
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
         }
+
+    /* Bảng Danh sách Phòng cần dọn theo thứ tự ưu tiên (Blue & Gold · Sáng & Tối) */
+    .hk-priority-card {
+        background: var(--gh-surface-1, #ffffff);
+        border: 1px solid var(--gh-border, #dce6f5);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: var(--gh-shadow-sm);
+    }
+
+    .hk-priority-header {
+        background: linear-gradient(135deg, var(--gh-navy-900, #0d2248) 0%, var(--gh-navy-800, #15346b) 100%);
+        color: #ffffff;
+        padding: 1.05rem 1.35rem;
+        border-bottom: 2px solid var(--gh-gold-bright, #f4be37);
+    }
+
+    .hk-priority-rank {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hk-rank-1 { background: rgba(220, 38, 38, 0.16); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.35); }
+    .hk-rank-2 { background: rgba(217, 119, 6, 0.16); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.35); }
+    .hk-rank-3 { background: rgba(29, 78, 216, 0.14); color: #1d4ed8; border: 1px solid rgba(29, 78, 216, 0.32); }
+    .hk-rank-4 { background: rgba(2, 132, 199, 0.14); color: #0369a1; border: 1px solid rgba(2, 132, 199, 0.32); }
+
+    html[data-bs-theme="dark"] .hk-rank-1 { color: #fca5a5; background: rgba(239, 68, 68, 0.22); }
+    html[data-bs-theme="dark"] .hk-rank-2 { color: #fcd34d; background: rgba(245, 196, 67, 0.22); }
+    html[data-bs-theme="dark"] .hk-rank-3 { color: #93c5fd; background: rgba(59, 130, 246, 0.24); }
+    html[data-bs-theme="dark"] .hk-rank-4 { color: #7dd3fc; background: rgba(56, 189, 248, 0.22); }
+
+    .hk-filter-btn {
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.32rem 0.85rem;
+    }
 </style>
 
 <div class="container-fluid py-3">
@@ -67,7 +112,7 @@
                 </div>
             </div>
 
-            @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+            @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
             {
                 <a asp-page="/QuanLyTienSanh/Index" class="btn btn-primary fw-bold shadow-sm px-4 py-2 d-flex align-items-center gap-2 rounded-3">
                     <i class="bi bi-display fs-5"></i>
@@ -130,6 +175,198 @@
     @if (!ModelState.IsValid)
     {
         <div class="alert alert-danger"><div asp-validation-summary="All"></div></div>
+    }
+
+    <!-- ========================================================================= -->
+    <!-- DANH SÁCH PHÒNG CẦN DỌN THEO THỨ TỰ ƯU TIÊN (BUỒNG PHÒNG / QUẢN LÝ / LỄ TÂN) -->
+    <!-- ========================================================================= -->
+    @if (Model.IsViewingToday && Model.CanXemDanhSachDonPhong)
+    {
+        int tongCanDon = Model.DanhSachPhongCanDonUuTien.Count;
+        int soKhanCap = Model.DanhSachPhongCanDonUuTien.Count(x => x.MucUuTien == 1);
+        int soCao = Model.DanhSachPhongCanDonUuTien.Count(x => x.MucUuTien == 2);
+        int soDangDon = Model.DanhSachPhongCanDonUuTien.Count(x => x.Room.TrangThaiVeSinh == "Đang dọn dẹp");
+        bool moSanPanel = isHousekeepingUser || soKhanCap > 0;
+
+        <div class="hk-priority-card mb-4" id="hkPrioritySection">
+            <div class="hk-priority-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge rounded-pill" style="background: rgba(244,190,55,0.22); color: #fde047; border: 1px solid rgba(244,190,55,0.45);">
+                            <i class="bi bi-stars me-1"></i> Điều phối Buồng phòng
+                        </span>
+                        <span class="badge rounded-pill @(tongCanDon > 0 ? "bg-danger" : "bg-success")">
+                            @tongCanDon phòng cần dọn
+                        </span>
+                        @if (soKhanCap > 0)
+                        {
+                            <span class="badge rounded-pill bg-warning text-dark fw-bold">
+                                <i class="bi bi-exclamation-octagon-fill me-1"></i>@soKhanCap Khẩn cấp
+                            </span>
+                        }
+                        @if (soDangDon > 0)
+                        {
+                            <span class="badge rounded-pill bg-info text-dark fw-bold">
+                                <i class="bi bi-hourglass-split me-1"></i>@soDangDon Đang dọn
+                            </span>
+                        }
+                        @if (Model.SoPhongDndTamHoan > 0)
+                        {
+                            <span class="badge rounded-pill bg-dark border border-light border-opacity-25">
+                                <i class="bi bi-moon-stars-fill me-1"></i>@Model.SoPhongDndTamHoan DND tạm hoãn
+                            </span>
+                        }
+                    </div>
+                    <h5 class="fw-bold mb-0 text-white">
+                        <i class="bi bi-list-ol me-2 text-warning"></i>Danh sách Phòng cần dọn theo thứ tự ưu tiên
+                    </h5>
+                    <div class="small mt-1" style="color: rgba(255,255,255,0.80);">
+                        Tự động xếp hạng: <strong>1. Khẩn cấp</strong> (Chờ Check-out / Đã đặt sắp đến) → <strong>2. Cao</strong> (Trống bẩn) → <strong>3. Trung bình</strong> (Khách đang ở) → <strong>4. Thấp</strong> (Bẩn nhẹ).
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-light fw-semibold px-3"
+                        data-bs-toggle="collapse" data-bs-target="#hkPriorityBody"
+                        aria-expanded="@(moSanPanel ? "true" : "false")" aria-controls="hkPriorityBody">
+                    <i class="bi bi-chevron-expand me-1"></i> Thu gọn / Mở rộng
+                </button>
+            </div>
+
+            <div class="collapse @(moSanPanel ? "show" : "")" id="hkPriorityBody">
+                @if (tongCanDon == 0)
+                {
+                    <div class="p-4 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+                             style="width: 52px; height: 52px; background: rgba(16,185,129,0.14); color: #10b981;">
+                            <i class="bi bi-check2-all fs-3"></i>
+                        </div>
+                        <div class="fw-bold fs-6">Tuyệt vời! Tất cả phòng hiện đã sạch sẽ</div>
+                        <div class="small text-muted">Không có phòng nào cần dọn dẹp hoặc chờ kiểm tra Minibar ở thời điểm hiện tại.</div>
+                    </div>
+                }
+                else
+                {
+                    <!-- Bộ lọc nhanh theo mức ưu tiên -->
+                    <div class="px-4 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2"
+                         style="background: var(--gh-surface-2, #f6f9ff);">
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-primary hk-filter-btn" data-hkfilter="ALL" onclick="locUuTienDonPhong(this, 'ALL')">
+                                Tất cả (@tongCanDon)
+                            </button>
+                            <button type="button" class="btn btn-outline-danger hk-filter-btn" data-hkfilter="khan-cap" onclick="locUuTienDonPhong(this, 'khan-cap')">
+                                <i class="bi bi-lightning-fill me-1"></i>Khẩn cấp (@soKhanCap)
+                            </button>
+                            <button type="button" class="btn btn-outline-warning hk-filter-btn" data-hkfilter="cao" onclick="locUuTienDonPhong(this, 'cao')">
+                                Cao (@soCao)
+                            </button>
+                            <button type="button" class="btn btn-outline-info hk-filter-btn" data-hkfilter="dang-don" onclick="locUuTienDonPhong(this, 'dang-don')">
+                                Đang dọn dẹp (@soDangDon)
+                            </button>
+                        </div>
+                        <span class="small text-muted">Bấm nút thao tác bên phải để cập nhật vệ sinh 1 chạm</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4" style="width: 140px;">Ưu tiên</th>
+                                    <th style="width: 165px;">Phòng / Hạng</th>
+                                    <th style="width: 205px;">Trạng thái hiện tại</th>
+                                    <th>Lý do ưu tiên & Mốc thời gian</th>
+                                    <th class="text-end pe-4" style="width: 240px;">Thao tác nhanh</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int sttDon = 1; }
+                                @foreach (var item in Model.DanhSachPhongCanDonUuTien)
+                                {
+                                    var r = item.Room;
+                                    string rankClass = $"hk-rank-{item.MucUuTien}";
+                                    string priorityBadge = item.MucUuTien switch
+                                    {
+                                        1 => "bg-danger-subtle text-danger border border-danger-subtle",
+                                        2 => "bg-warning-subtle text-warning border border-warning-subtle",
+                                        3 => "bg-primary-subtle text-primary border border-primary-subtle",
+                                        _ => "bg-info-subtle text-info border border-info-subtle"
+                                    };
+                                    string occBadge = (r.TrangThaiPhong ?? "Trống") switch
+                                    {
+                                        "Đang ở" => "bg-danger text-white",
+                                        "Đã đặt" => "bg-warning text-dark",
+                                        _ => "bg-success text-white"
+                                    };
+                                    bool dangDon = r.TrangThaiVeSinh == "Đang dọn dẹp";
+
+                                    <tr class="hk-priority-row"
+                                        data-muc="@item.MaLocUuTien"
+                                        data-dangdon="@(dangDon ? "1" : "0")">
+                                        <td class="ps-4">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="hk-priority-rank @rankClass">@sttDon</span>
+                                                <span class="badge rounded-pill px-2 py-1 fw-semibold @priorityBadge">@item.NhanUuTien</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold">Phòng @r.SoPhong</div>
+                                            <div class="small text-muted">Tầng @r.Tang · @(r.LoaiPhong ?? "Tiêu chuẩn")</div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <span class="badge @occBadge">@r.TrangThaiPhong</span>
+                                                <span class="badge @r.MauBadgeVeSinh">
+                                                    <i class="bi @r.IconVeSinh me-1"></i>@r.TrangThaiVeSinh
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold small">@item.LyDoUuTien</div>
+                                            <div class="small text-muted">
+                                                <i class="bi bi-clock me-1"></i>@item.GhiChuThoiGian
+                                            </div>
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                                @if (r.DangChoBuongPhongKiemTra)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-warning fw-bold"
+                                                            onclick="moTacVuPhongTuDanhSach('@r.MaPhong')">
+                                                        <i class="bi bi-clipboard-check-fill me-1"></i>Kiểm tra Minibar
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <form method="post" asp-page-handler="ChuyenTrangThaiBuongPhong" class="d-inline">
+                                                        <input type="hidden" name="MaPhongBuongPhong" value="@r.MaPhong" />
+                                                        @if (dangDon)
+                                                        {
+                                                            <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                                                                <i class="bi bi-check-circle-fill me-1"></i>Hoàn tất Sạch
+                                                            </button>
+                                                        }
+                                                        else
+                                                        {
+                                                            <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                                                                <i class="bi bi-play-fill me-1"></i>Bắt đầu dọn
+                                                            </button>
+                                                        }
+                                                    </form>
+                                                }
+                                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                        title="Mở toàn bộ tác vụ phòng (Minibar, Sự cố, Đồ thất lạc)"
+                                                        onclick="moTacVuPhongTuDanhSach('@r.MaPhong')">
+                                                    <i class="bi bi-sliders"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    sttDon++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
     }
 
     @{
@@ -401,7 +638,7 @@
                         <input type="hidden" name="MaPhongBuongPhong" id="inputMaPhongBP_Opt2" />
 
                         <p class="small text-muted mb-2">
-                            Chọn loại đồ uống và nhập số lượng khách đã sử dụng (Hệ thống tự động tính tổng tiền, chỉ nhận số nguyên $\ge 0$):
+                            Chọn loại đồ uống và nhập số lượng khách đã sử dụng (Hệ thống tự động tính tổng tiền, chỉ nhận số nguyên ≥ 0):
                         </p>
 
                         <div class="table-responsive mb-3">
@@ -691,7 +928,7 @@
                             <h6 class="fw-bold text-primary mb-0">
                                 <i class="bi bi-person-vcard-fill me-1"></i> Danh sách khách trong Phiếu lưu trú (<span id="rdCountOccupants">0/0</span>)
                             </h6>
-                            @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+                            @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
                             {
                                 <button type="button" id="btnOpenAddCompanion" class="btn btn-sm btn-outline-primary fw-bold" onclick="openBatchCompanionForm()">
                                     <i class="bi bi-people-fill me-1"></i> + Check-in thêm khách ở cùng
@@ -720,7 +957,7 @@
                     </div>
 
                     <!-- KHUNG NGHIỆP VỤ THAY ĐỔI PHÒNG (UC_04) -->
-                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
                     {
                         <div id="roomTransferContainer" class="mt-3 p-3 rounded-3 border border-info shadow-sm" style="display: none; background-color: #f4fbff;">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -964,7 +1201,7 @@
                     }
 
                     <!-- KHUNG XỬ LÝ KỊCH BẢN A & KỊCH BẢN B: KHÁCH VỀ TRƯỚC & ĐỔI NGƯỜI ĐẠI DIỆN -->
-                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
                     {
                         <div id="earlyDepartureContainer" class="mt-3 p-3 rounded-3 border shadow-sm" style="display: none; background-color: #fffdf5; border-color: #ffc107 !important;">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1049,7 +1286,7 @@
                     }
 
                     <!-- FORM BỔ SUNG ĐỒNG LOẠT NHIỀU KHÁCH Ở CÙNG -->
-                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
                     {
                         <div id="companionFormContainer" class="mt-3 p-3 bg-light rounded-3 border border-primary shadow-sm" style="display: none;">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
@@ -1087,7 +1324,7 @@
                     }
 
                     <!-- KHỐI CHỤP GIẤY TỜ KHI BẤM CHECK-IN CHO PHÒNG ĐÃ ĐẶT -->
-                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+                    @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
                     {
                         <div id="bookedCheckInFormContainer" class="mt-3 p-3 bg-warning bg-opacity-10 rounded-3 border border-warning" style="display: none;">
                             <h6 class="fw-bold text-dark mb-2">
@@ -1174,7 +1411,7 @@
                 </div>
 
                 <!-- KHỐI FORM CHECK-IN NHANH CHO KHÁCH VÃNG LAI -->
-                @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý"))
+                @if (User.IsInRole("Lễ tân") || User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
                 {
                     <div id="walkInFormContainer" class="mt-3 pt-3 border-top" style="display: none;">
                         <h6 class="fw-bold text-success mb-3">
@@ -2334,6 +2571,42 @@
                 } else {
                     inputEl.setCustomValidity("");
                 }
+            }
+        }
+
+        // Lọc nhanh bảng Danh sách Phòng cần dọn theo mức ưu tiên
+        function locUuTienDonPhong(btn, filterKey) {
+            document.querySelectorAll('.hk-filter-btn').forEach(b => {
+                b.classList.remove('btn-primary', 'btn-danger', 'btn-warning', 'btn-info', 'text-white', 'text-dark');
+                const k = b.dataset.hkfilter;
+                if (k === 'ALL') b.classList.add('btn-outline-primary');
+                else if (k === 'khan-cap') b.classList.add('btn-outline-danger');
+                else if (k === 'cao') b.classList.add('btn-outline-warning');
+                else if (k === 'dang-don') b.classList.add('btn-outline-info');
+            });
+
+            btn.classList.remove('btn-outline-primary', 'btn-outline-danger', 'btn-outline-warning', 'btn-outline-info');
+            if (filterKey === 'ALL') btn.classList.add('btn-primary');
+            else if (filterKey === 'khan-cap') btn.classList.add('btn-danger');
+            else if (filterKey === 'cao') btn.classList.add('btn-warning', 'text-dark');
+            else if (filterKey === 'dang-don') btn.classList.add('btn-info', 'text-dark');
+
+            document.querySelectorAll('.hk-priority-row').forEach(row => {
+                if (filterKey === 'ALL') {
+                    row.style.display = '';
+                } else if (filterKey === 'dang-don') {
+                    row.style.display = row.dataset.dangdon === '1' ? '' : 'none';
+                } else {
+                    row.style.display = row.dataset.muc === filterKey ? '' : 'none';
+                }
+            });
+        }
+
+        // Mở thẳng modal tác vụ của phòng tương ứng khi bấm từ bảng Ưu tiên dọn phòng
+        function moTacVuPhongTuDanhSach(maPhong) {
+            const card = document.querySelector('.card[data-maphong="' + maPhong + '"]');
+            if (card) {
+                card.click();
             }
         }
     </script>

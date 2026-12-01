@@ -86,9 +86,15 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
             await LoadForecastDataAsync();
         }
 
-        // Áp dụng mức giá động mới vào cột GiaTheoNgay của tất cả phòng thuộc Loại phòng được chọn
+        // Áp dụng mức giá động mới vào cột GiaTheoNgay (chỉ Quản lý / Giám đốc có quyền đổi giá gốc)
         public async Task<IActionResult> OnPostApDungGiaAsync(string loaiPhong, decimal giaMoi)
         {
+            if (!User.IsInRole(HotelManager.Helpers.HangSoHeThong.VaiTroQuanLy)
+                && !User.IsInRole(HotelManager.Helpers.HangSoHeThong.VaiTroGiamDoc))
+            {
+                return Forbid();
+            }
+
             if (string.IsNullOrWhiteSpace(loaiPhong) || giaMoi <= 0)
             {
                 ThongBao = "Lỗi: Vui lòng nhập mức giá hợp lệ lớn hơn 0.";

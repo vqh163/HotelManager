@@ -176,6 +176,26 @@
                         </div>
                     </div>
 
+                    <!-- MÃ KHUYẾN MÃI / VOUCHER (TÙY CHỌN) -->
+                    <div class="mb-3">
+                        <label asp-for="MaVoucher" class="form-label small fw-bold text-secondary">
+                            <i class="bi bi-ticket-perforated-fill text-warning me-1"></i>Mã khuyến mãi / Voucher (Nếu có)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-tag-fill text-primary"></i></span>
+                            <input asp-for="MaVoucher" list="dsVoucherDatPhong" class="form-control text-uppercase fw-semibold"
+                                   placeholder="Nhập mã ưu đãi (VD: HOLIDAY2024, VIP10)..." />
+                        </div>
+                        <span asp-validation-for="MaVoucher" class="text-danger small"></span>
+                        <datalist id="dsVoucherDatPhong">
+                            @foreach (var km in Model.DanhSachVoucherPhong)
+                            {
+                                string nhanGiam = km.LoaiGiam == "Phần trăm" ? $"-{km.GiaTriGiam:0.##}%" : $"-{km.GiaTriGiam:N0}đ";
+                                <option value="@km.MaCode" label="@km.TenChuongTrinh (@nhanGiam)"></option>
+                            }
+                        </datalist>
+                    </div>
+
                     <!-- PHẦN 3: YÊU CẦU ĐẶC BIỆT (GIỮ NGUYÊN) -->
                     <div class="mb-4">
                         <label asp-for="ThongTinDatPhong.GhiChu" class="form-label small fw-bold text-secondary">
