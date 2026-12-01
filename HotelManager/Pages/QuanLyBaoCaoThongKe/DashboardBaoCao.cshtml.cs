@@ -106,9 +106,16 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
             await LoadDashboardAsync();
         }
 
-        // Lưu cấu hình Ngân sách & Chi phí thực tế theo tháng
+        // Lưu cấu hình Ngân sách & Chi phí thực tế theo tháng (Quản lý / Giám đốc / Kế toán)
         public async Task<IActionResult> OnPostLuuNganSachAsync()
         {
+            if (!User.IsInRole(HotelManager.Helpers.HangSoHeThong.VaiTroQuanLy)
+                && !User.IsInRole(HotelManager.Helpers.HangSoHeThong.VaiTroGiamDoc)
+                && !User.IsInRole(HotelManager.Helpers.HangSoHeThong.VaiTroKeToan))
+            {
+                return Forbid();
+            }
+
             ChuanHoaKyThang();
             string kyKey = $"{Nam:D4}-{Thang:D2}";
 
@@ -221,10 +228,11 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     dp.TrangThaiDatPhong.Contains("Hủy", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var hoaDon = dsHoaDon
+                var dsHoaDonCuaDon = dsHoaDon
                     .Where(h => h.DAT_PHONGMaDatPhong == dp.MaDatPhong)
                     .OrderByDescending(h => h.NgayLap)
-                    .FirstOrDefault();
+                    .ToList();
+                var hoaDon = dsHoaDonCuaDon.FirstOrDefault();
 
                 var chiTiets = dsChiTietDP.Where(c => c.DAT_PHONGMaDatPhong == dp.MaDatPhong).ToList();
 
@@ -295,18 +303,20 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                               && (!dv.ThoiGianSuDung.HasValue || (dv.ThoiGianSuDung.Value >= mocBatDau && dv.ThoiGianSuDung.Value <= mocKetThuc)))
                     .Sum(dv => dv.ThanhTien ?? ((dv.DonGia ?? 0m) * (dv.SoLuong ?? 0)));
 
-                decimal tienPhong = hoaDon?.TienPhong ?? tienPhongTamTinh;
-                decimal tienDV = hoaDon?.TienDichVu ?? tienDvPhatSinh;
-                decimal tienNHGop = hoaDon?.TienNhaHang ?? 0m;
-                decimal giamGia = hoaDon?.TienGiamGia ?? 0m;
-                decimal thueVat = hoaDon?.TienThueVAT ?? Math.Round((tienPhong + tienDV + tienNHGop) * 0.10m, 0);
+                decimal tienPhong = dsHoaDonCuaDon.Any() ? dsHoaDonCuaDon.Sum(h => h.TienPhong ?? 0m) : tienPhongTamTinh;
+                decimal tienDV = dsHoaDonCuaDon.Any() ? dsHoaDonCuaDon.Sum(h => h.TienDichVu ?? 0m) : tienDvPhatSinh;
+                decimal tienNHGop = dsHoaDonCuaDon.Sum(h => h.TienNhaHang ?? 0m);
+                decimal giamGia = dsHoaDonCuaDon.Sum(h => h.TienGiamGia ?? 0m);
+                decimal thueVat = dsHoaDonCuaDon.Any() ? dsHoaDonCuaDon.Sum(h => h.TienThueVAT ?? 0m) : Math.Round((tienPhong + tienDV + tienNHGop) * 0.10m, 0);
 
-                decimal tongDon = hoaDon?.TongTienThanhToan
-                    ?? Math.Max(0m, tienPhong + tienDV + tienNHGop + thueVat - giamGia);
+                decimal tongDon = dsHoaDonCuaDon.Any()
+                    ? dsHoaDonCuaDon.Sum(h => h.TongTienThanhToan ?? 0m)
+                    : Math.Max(0m, tienPhong + tienDV + tienNHGop + thueVat - giamGia);
 
-                decimal daThuGiaoDich = hoaDon != null
+                var maHdList = dsHoaDonCuaDon.Select(h => h.MaHoaDon).ToList();
+                decimal daThuGiaoDich = maHdList.Any()
                     ? dsThanhToan
-                        .Where(t => t.HOA_DONMaHoaDon == hoaDon.MaHoaDon && t.TrangThaiGiaoDich != "Thất bại")
+                        .Where(t => t.HOA_DONMaHoaDon != null && maHdList.Contains(t.HOA_DONMaHoaDon) && t.TrangThaiGiaoDich != "Thất bại" && t.TrangThaiGiaoDich != "Đã hoàn tiền" && (t.SoTien ?? 0m) > 0)
                         .Sum(t => t.SoTien ?? 0m)
                     : 0m;
 
@@ -370,8 +380,10 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
             var dsHdNHHopLe = dsHoaDonNH.Where(h =>
                 !string.IsNullOrWhiteSpace(h.HinhThucThanhToan) &&
                 !h.HinhThucThanhToan.Contains("Chưa", StringComparison.OrdinalIgnoreCase) &&
+                !h.HinhThucThanhToan.Contains("Chờ", StringComparison.OrdinalIgnoreCase) &&
                 !h.HinhThucThanhToan.Contains("Hủy", StringComparison.OrdinalIgnoreCase) &&
-                !h.HinhThucThanhToan.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase));
+                !h.HinhThucThanhToan.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase) &&
+                !h.HinhThucThanhToan.Contains("Gộp phòng", StringComparison.OrdinalIgnoreCase));
 
             foreach (var hd in dsHdNHHopLe)
             {

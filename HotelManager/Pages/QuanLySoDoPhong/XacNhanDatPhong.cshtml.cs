@@ -27,6 +27,7 @@ namespace HotelManager.Pages.QuanLySoDoPhong
         public PHONG PhongDuocDat { get; set; } = new PHONG();
 
         public int SoNgayO { get; set; }
+        public decimal DonGiaThucTe { get; set; }
         public decimal TongTienPhong { get; set; }
         public decimal SoTienCanCoc { get; set; }
 
@@ -67,7 +68,8 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                         .FirstOrDefaultAsync(p => p.MaPhong == chiTiet.PHONGMaPhong) ?? new PHONG();
 
                     SoNgayO = Math.Max(1, chiTiet.SoNgayO);
-                    TongTienPhong = (chiTiet.DonGia ?? 0m) * SoNgayO;
+                    DonGiaThucTe = chiTiet.DonGia ?? PhongDuocDat.GiaTheoNgay ?? 0m;
+                    TongTienPhong = DonGiaThucTe * SoNgayO;
                     decimal tienCocDaNhap = ThongTinDatPhong.TienCoc ?? 0m;
                     SoTienCanCoc = tienCocDaNhap > 0 ? tienCocDaNhap : (TongTienPhong * 0.3m);
                 }

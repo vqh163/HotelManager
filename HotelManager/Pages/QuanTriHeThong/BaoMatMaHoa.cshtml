@@ -1,48 +1,167 @@
 ﻿@page
 @model HotelManager.Pages.QuanTriHeThong.BaoMatMaHoaModel
 @{
-    ViewData["Title"] = "Bảo mật & Mã hóa (UC_13)";
+    ViewData["Title"] = "Bảo mật, Mã hóa & Health Check (UC_13)";
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-        <h3 class="fw-bold text-warning m-0"><i class="bi bi-shield-lock-fill me-2"></i> Thiết lập Bảo mật & Mã hóa</h3>
-        <a asp-page="/QuanTriHeThong/QuanLyTaiKhoan" class="btn btn-outline-secondary rounded-pill shadow-sm">
-            <i class="bi bi-arrow-left"></i> Về Trung tâm Quản trị
-        </a>
+<div class="container py-4 mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+            <h3 class="fw-bold text-primary m-0">
+                <i class="bi bi-shield-lock-fill me-2 text-warning"></i>Bảo mật, Mã hóa &amp; Giám sát Hệ thống (UC_13)
+            </h3>
+            <small class="text-muted">Cấu hình an toàn thông tin thực tế &amp; kiểm tra sức khỏe máy chủ theo thời gian thực</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-page="/QuanTriHeThong/BaoMatMaHoa" class="btn btn-outline-primary rounded-pill shadow-sm fw-semibold">
+                <i class="bi bi-arrow-clockwise me-1"></i> Quét lại Health Check
+            </a>
+            <a asp-page="/QuanTriHeThong/QuanLyTaiKhoan" class="btn btn-outline-secondary rounded-pill shadow-sm">
+                <i class="bi bi-arrow-left me-1"></i> Về Trung tâm Quản trị
+            </a>
+        </div>
     </div>
 
     <!-- Hiển thị thông báo -->
     @if (TempData["ThongBao"] != null)
     {
-        <div class="alert alert-success rounded-3 shadow-sm"><i class="bi bi-check-circle-fill me-2"></i>@TempData["ThongBao"]</div>
+        <div class="alert alert-success rounded-3 shadow-sm fw-semibold">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["ThongBao"]
+        </div>
     }
     @if (TempData["Loi"] != null)
     {
-        <div class="alert alert-danger rounded-3 shadow-sm"><i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Loi"]</div>
+        <div class="alert alert-danger rounded-3 shadow-sm fw-semibold">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Loi"]
+        </div>
     }
 
-    <div class="row">
+    <!-- PHẦN 1: SYSTEM HEALTH CHECK TRỰC TIẾP -->
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header bg-primary text-white fw-bold py-3 d-flex flex-wrap justify-content-between align-items-center rounded-top-4">
+            <span><i class="bi bi-heart-pulse-fill me-2 text-warning"></i>Giám sát Sức khỏe Hệ thống (Live System Health Check)</span>
+            <span class="badge @(Model.Health.DatabaseKetNoi ? "bg-success" : "bg-danger") rounded-pill px-3 py-2">
+                <i class="bi @(Model.Health.DatabaseKetNoi ? "bi-check-circle-fill" : "bi-x-octagon-fill") me-1"></i>
+                @(Model.Health.DatabaseKetNoi ? "HỆ THỐNG HOẠT ĐỘNG ỔN ĐỊNH" : "CẢNH BÁO MẤT KẾT NỐI CSDL")
+            </span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3 mb-4">
+                <div class="col-md-3 col-6">
+                    <div class="p-3 rounded-3 border bg-light h-100">
+                        <div class="small text-muted mb-1"><i class="bi bi-database-check me-1 text-primary"></i>SQL Server</div>
+                        <div class="fw-bold fs-5 @(Model.Health.DatabaseKetNoi ? "text-success" : "text-danger")">
+                            @(Model.Health.DatabaseKetNoi ? "Trực tuyến" : "Ngắt kết nối")
+                        </div>
+                        <div class="small text-muted">Độ trễ: <strong>@Model.Health.DatabaseLatencyMs ms</strong></div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="p-3 rounded-3 border bg-light h-100">
+                        <div class="small text-muted mb-1"><i class="bi bi-shield-check me-1 text-success"></i>An toàn Mật khẩu</div>
+                        <div class="fw-bold fs-5 @(Model.Health.TaiKhoanChuaMaHoa == 0 ? "text-success" : "text-danger")">
+                            @(Model.Health.TaiKhoanChuaMaHoa == 0 ? "100% SHA-256" : $"{Model.Health.TaiKhoanChuaMaHoa} chưa băm")
+                        </div>
+                        <div class="small text-muted">@Model.Health.TaiKhoanHoatDong / @Model.Health.TongTaiKhoan tài khoản hoạt động</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="p-3 rounded-3 border bg-light h-100">
+                        <div class="small text-muted mb-1"><i class="bi bi-hdd-stack me-1 text-warning"></i>Lưu trữ &amp; Sao lưu</div>
+                        <div class="fw-bold fs-5 text-primary">@Model.Health.SoFileUploads ảnh / @Model.Health.SoFileBackups backup</div>
+                        <div class="small text-muted">Uploads: @Model.Health.DungLuongUploadsKB KB &bull; Backups: @Model.Health.DungLuongBackupsKB KB</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="p-3 rounded-3 border bg-light h-100">
+                        <div class="small text-muted mb-1"><i class="bi bi-cpu me-1 text-info"></i>Tiến trình Ứng dụng</div>
+                        <div class="fw-bold fs-5 text-primary">@Model.Health.RamDangDungMB MB RAM</div>
+                        <div class="small text-muted">Uptime: <strong>@Model.Health.UptimeText</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 small align-items-center">
+                <div class="col-lg-8">
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+                            <i class="bi bi-door-open me-1"></i>Phòng: <strong>@Model.Health.TongPhong</strong>
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+                            <i class="bi bi-calendar2-check me-1"></i>Đơn đặt phòng: <strong>@Model.Health.TongDatPhong</strong>
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+                            <i class="bi bi-receipt me-1"></i>Hóa đơn: <strong>@Model.Health.TongHoaDon</strong>
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+                            <i class="bi bi-journal-text me-1"></i>Nhật ký kiểm toán: <strong>@Model.Health.TongNhatKy</strong>
+                        </span>
+                    </div>
+                </div>
+                <div class="col-lg-4 text-lg-end text-muted">
+                    <div><i class="bi bi-code-square me-1"></i>@Model.Health.DotNetVersion</div>
+                    <div>Kiểm tra lúc: <strong>@Model.Health.ThoiDiemKiemTra.ToString("dd/MM/yyyy HH:mm:ss")</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHẦN 2: CHÍNH SÁCH BẢO MẬT (LƯU THẬT) & CÔNG CỤ MÃ HÓA -->
+    <div class="row g-4">
         <!-- Cột 1: Cấu hình chính sách -->
         <div class="col-md-7">
-            <div class="card shadow-sm border-0 rounded-4 mb-4">
-                <div class="card-header bg-white border-bottom fw-bold py-3 text-primary">
-                    <i class="bi bi-sliders me-2"></i> Chính sách An toàn Thông tin
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-header bg-white border-bottom fw-bold py-3 text-primary d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-sliders me-2"></i>Chính sách An toàn Thông tin</span> <!--(Lưu <code>security_policy.json</code>)-->
+                    @if (Model.Input.CapNhatLanCuoi.HasValue)
+                    {
+                        <span class="badge bg-success-subtle text-success border small">
+                            Đã lưu: @Model.Input.CapNhatLanCuoi.Value.ToString("dd/MM HH:mm")
+                        </span>
+                    }
                 </div>
                 <div class="card-body p-4">
                     <form method="post" asp-page-handler="LuuCauHinh">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Thời gian Timeout Phiên làm việc (phút)</label>
-                            <input type="number" asp-for="Input.SessionTimeout" class="form-control rounded-pill px-4" min="15" max="120" />
-                            <small class="text-muted">Hệ thống sẽ tự động đăng xuất nếu không có thao tác.</small>
-                        </div>
-                        <div class="mb-4">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" asp-for="Input.YeuCauMatKhauManh" id="flexSwitchCheckChecked">
-                                <label class="form-check-label fw-semibold small" for="flexSwitchCheckChecked">Bắt buộc mật khẩu mạnh (chữ hoa, số, ký tự đặc biệt)</label>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label asp-for="Input.SessionTimeout" class="form-label fw-semibold small">Thời gian Timeout Phiên (phút)</label>
+                                <input type="number" asp-for="Input.SessionTimeout" class="form-control rounded-pill px-4" min="15" max="120" required />
+                                <small class="text-muted">Từ 15 đến 120 phút không thao tác.</small>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="Input.MaxLoginAttempts" class="form-label fw-semibold small">Giới hạn đăng nhập sai tối đa</label>
+                                <input type="number" asp-for="Input.MaxLoginAttempts" class="form-control rounded-pill px-4" min="3" max="10" required />
+                                <small class="text-muted">Khóa tạm sau N lần sai mật khẩu (3–10).</small>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">LƯU CẤU HÌNH</button>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" asp-for="Input.YeuCauMatKhauManh" id="switchStrongPassword">
+                                <label class="form-check-label fw-semibold small" for="switchStrongPassword">
+                                    Bắt buộc mật khẩu mạnh (tối thiểu 6+ ký tự, khuyến nghị chữ hoa, số, ký tự đặc biệt)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" asp-for="Input.BatLogKiemToan" id="switchAuditLog">
+                                <label class="form-check-label fw-semibold small" for="switchAuditLog">
+                                    Ghi nhận Nhật ký kiểm toán (Audit Log) cho mọi thao tác nhạy cảm
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                                <i class="bi bi-save2-fill me-1"></i> LƯU CẤU HÌNH BẢO MẬT
+                            </button>
+                            @if (!string.IsNullOrEmpty(Model.Input.NguoiCapNhat))
+                            {
+                                <small class="text-muted">Cập nhật gần nhất bởi <strong>@Model.Input.NguoiCapNhat</strong></small>
+                            }
+                        </div>
                     </form>
                 </div>
             </div>
@@ -50,16 +169,28 @@
 
         <!-- Cột 2: Công cụ Mã hóa Dữ liệu -->
         <div class="col-md-5">
-            <div class="card shadow-sm border-0 rounded-4 bg-light">
-                <div class="card-header bg-warning text-dark border-bottom fw-bold py-3">
-                    <i class="bi bi-key-fill me-2"></i> Bộ công cụ Mã hóa (Database)
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-header bg-warning text-dark border-bottom fw-bold py-3 rounded-top-4">
+                    <i class="bi bi-key-fill me-2"></i>Bộ công cụ Mã hóa (Database)
                 </div>
-                <div class="card-body p-4">
-                    <p class="small text-secondary">
-                        Theo chuẩn bảo mật Yêu cầu phi chức năng (2.1.2), toàn bộ mật khẩu trong bảng <strong>TAI_KHOAN</strong> phải được mã hóa băm (Hash). Nhấn nút dưới đây để hệ thống tự động rà soát và mã hóa các tài khoản chưa được mã hóa.
-                    </p>
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <p class="small text-secondary mb-3">
+                            Theo chuẩn bảo mật Yêu cầu phi chức năng (2.1.2), toàn bộ mật khẩu trong bảng <strong>TAI_KHOAN</strong> phải được mã hóa băm <strong>SHA-256 Base64</strong>. Hệ thống tự động bỏ qua mật khẩu đã mã hóa để không bao giờ băm chồng.
+                        </p>
+                        <div class="p-3 rounded-3 bg-light border small mb-4">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Tổng số tài khoản:</span>
+                                <strong>@Model.Health.TongTaiKhoan</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Tài khoản Plaintext cần mã hóa:</span>
+                                <strong class="@(Model.Health.TaiKhoanChuaMaHoa == 0 ? "text-success" : "text-danger")">@Model.Health.TaiKhoanChuaMaHoa</strong>
+                            </div>
+                        </div>
+                    </div>
                     <form method="post" asp-page-handler="MaHoaDongLoat">
-                        <button type="submit" class="btn btn-danger rounded-pill w-100 fw-bold shadow-sm" onclick="return confirm('Bạn có chắc chắn muốn tiến hành mã hóa toàn bộ mật khẩu cũ?');">
+                        <button type="submit" class="btn btn-danger rounded-pill w-100 fw-bold shadow-sm" onclick="return confirm('Bạn có chắc chắn muốn tiến hành rà soát và mã hóa toàn bộ mật khẩu Plaintext?');">
                             <i class="bi bi-lock-fill me-2"></i> MÃ HÓA MẬT KHẨU TÀI KHOẢN
                         </button>
                     </form>

@@ -332,6 +332,22 @@ namespace HotelManager.Pages.QuanLyNhaHang
                 }
 
                 string soPhong = record.SoPhong;
+
+                // Xóa luôn khoản phụ thu ăn sáng phát sinh (nếu lượt check-in đó có tính phí thêm 150.000đ/suất)
+                if (record.SoSuatTinhPhiThem > 0 && !string.IsNullOrWhiteSpace(record.DAT_PHONGMaDatPhong))
+                {
+                    var phuThuLienQuan = await _context.CHI_TIET_DICH_VU
+                        .Where(c => c.DAT_PHONGMaDatPhong == record.DAT_PHONGMaDatPhong
+                                 && c.DICH_VUMaDichVu == "DV_ANSANG_THEM"
+                                 && c.SoLuong == record.SoSuatTinhPhiThem)
+                        .OrderByDescending(c => c.ThoiGianSuDung)
+                        .FirstOrDefaultAsync();
+                    if (phuThuLienQuan != null)
+                    {
+                        _context.CHI_TIET_DICH_VU.Remove(phuThuLienQuan);
+                    }
+                }
+
                 _context.SUAT_AN_SANG.Remove(record);
                 _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
                 {

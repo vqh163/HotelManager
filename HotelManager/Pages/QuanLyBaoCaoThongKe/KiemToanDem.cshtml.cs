@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ using HotelManager.Models;
 
 namespace HotelManager.Pages.QuanLyBaoCaoThongKe
 {
+    [Authorize(Roles = "Quản lý,Giám đốc,Kế toán")]
     public class KiemToanDemModel : PageModel
     {
         private readonly ApplicationDbContext _context;
@@ -358,9 +360,12 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     }
                 }
 
-                // Cảnh báo 1: Đến hạn Check-out (<= ngày kiểm toán) nhưng chưa làm thủ tục trả phòng
+                // Cảnh báo 1: Đến hạn Check-out (<= ngày kiểm toán) nhưng chưa làm thủ tục trả phòng (bao gồm cả trạng thái chuẩn DANG_O)
                 if (dp.NgayTra.HasValue && dp.NgayTra.Value.Date <= ngayAudit && !daTraPhong &&
-                    (tt.Contains("Đang", StringComparison.OrdinalIgnoreCase) || tt.Contains("Check-in", StringComparison.OrdinalIgnoreCase) || tt.Contains("nhận", StringComparison.OrdinalIgnoreCase)))
+                    (string.Equals(tt, HotelManager.Helpers.HangSoHeThong.DatPhongDangO, StringComparison.OrdinalIgnoreCase)
+                     || tt.Contains("Đang", StringComparison.OrdinalIgnoreCase)
+                     || tt.Contains("Check-in", StringComparison.OrdinalIgnoreCase)
+                     || tt.Contains("nhận", StringComparison.OrdinalIgnoreCase)))
                 {
                     DanhSachCanhBao.Add(new AuditWarningItem
                     {
@@ -373,9 +378,11 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     });
                 }
 
-                // Cảnh báo 2: Đơn chờ nhận phòng (No-show) quá ngày kiểm toán
+                // Cảnh báo 2: Đơn chờ nhận phòng / đã xác nhận (No-show) quá ngày kiểm toán
                 if (dp.NgayNhan.HasValue && dp.NgayNhan.Value.Date <= ngayAudit &&
-                    (tt.Contains("Chờ", StringComparison.OrdinalIgnoreCase) || string.Equals(tt, "Đã đặt", StringComparison.OrdinalIgnoreCase)))
+                    (HotelManager.Helpers.HangSoHeThong.TrangThaiChoCheckIn.Contains(tt)
+                     || tt.Contains("Chờ", StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(tt, "Đã đặt", StringComparison.OrdinalIgnoreCase)))
                 {
                     DanhSachCanhBao.Add(new AuditWarningItem
                     {
@@ -547,8 +554,10 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                 string httt = hdNH.HinhThucThanhToan ?? "";
                 if (string.IsNullOrWhiteSpace(httt) ||
                     httt.Contains("Chưa", StringComparison.OrdinalIgnoreCase) ||
+                    httt.Contains("Chờ", StringComparison.OrdinalIgnoreCase) ||
                     httt.Contains("Hủy", StringComparison.OrdinalIgnoreCase) ||
-                    httt.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase))
+                    httt.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase) ||
+                    httt.Contains("Gộp phòng", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 if (!string.IsNullOrEmpty(hdNH.DAT_PHONGMaDatPhong) && maDpDaGopNH.Contains(hdNH.DAT_PHONGMaDatPhong))
@@ -569,8 +578,10 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     ? hdNH.ThanhTien.Value
                     : Math.Max(0m, tamTinh + Math.Round(tamTinh * 0.15m, 0) - giamGia);
 
-                decimal tienTruocThue = Math.Round(tongCong / 1.10m, 0);
-                decimal thueVat = Math.Max(0m, tongCong - tienTruocThue);
+                decimal thueVat = (hdNH.TienThueVAT.HasValue && hdNH.TienThueVAT.Value > 0)
+                    ? hdNH.TienThueVAT.Value
+                    : Math.Round(tongCong * 0.10m / 1.15m, 0);
+                decimal tienTruocThue = Math.Max(0m, tongCong - thueVat);
                 decimal daThu = (gd?.SoTien ?? 0m) > 0 ? gd!.SoTien!.Value : tongCong;
                 decimal conNo = Math.Max(0m, tongCong - daThu);
 

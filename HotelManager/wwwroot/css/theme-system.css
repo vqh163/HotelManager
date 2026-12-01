@@ -409,8 +409,17 @@ html[data-bs-theme="light"] .card-header {
     border-bottom-color: var(--gh-border);
 }
 
+html[data-bs-theme] .modal {
+    z-index: 1060 !important;
+}
+
+html[data-bs-theme] .modal-backdrop {
+    z-index: 1050 !important;
+}
+
 html[data-bs-theme="light"] .modal-content {
     background-color: #ffffff !important;
+    opacity: 1 !important;
     color: var(--gh-text-primary);
     border: 1px solid var(--gh-border) !important;
     border-radius: 18px !important;
@@ -418,6 +427,8 @@ html[data-bs-theme="light"] .modal-content {
 }
 
 html[data-bs-theme="dark"] .modal-content {
+    background-color: var(--gh-surface-1) !important;
+    opacity: 1 !important;
     border-radius: 18px !important;
     box-shadow: var(--gh-shadow-lg) !important;
 }
@@ -590,7 +601,24 @@ html[data-bs-theme] .form-select {
     appearance: none !important;
     -webkit-appearance: none !important;
     -moz-appearance: none !important;
+    background-image: var(--bs-form-select-bg-img) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 14px 10px !important;
+    padding-right: 2.25rem !important;
     white-space: nowrap;
+}
+
+html[data-bs-theme] .form-select::-ms-expand {
+    display: none;
+}
+
+html[data-bs-theme="light"] .form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23334a72' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+html[data-bs-theme="dark"] .form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23c7d6f0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
 html[data-bs-theme="light"] .form-control:focus,
@@ -1025,6 +1053,28 @@ html[data-bs-theme="dark"] .form-control::placeholder {
     color: #748cb5 !important;
 }
 
+/* Sửa lỗi chữ placeholder đè lên nhãn nổi (Bootstrap form-floating) ở Dark Mode */
+html[data-bs-theme="dark"] .form-floating > .form-control::placeholder,
+html[data-bs-theme="dark"] .form-floating > .form-control-plaintext::placeholder {
+    color: transparent !important;
+}
+
+html[data-bs-theme="dark"] .form-floating > label {
+    color: var(--gh-text-muted) !important;
+}
+
+html[data-bs-theme="dark"] .form-floating > .form-control:focus ~ label,
+html[data-bs-theme="dark"] .form-floating > .form-control:not(:placeholder-shown) ~ label,
+html[data-bs-theme="dark"] .form-floating > .form-select ~ label {
+    color: #93c5fd !important;
+}
+
+html[data-bs-theme="dark"] .form-floating > .form-control:focus ~ label::after,
+html[data-bs-theme="dark"] .form-floating > .form-control:not(:placeholder-shown) ~ label::after,
+html[data-bs-theme="dark"] .form-floating > .form-select ~ label::after {
+    background-color: transparent !important;
+}
+
 html[data-bs-theme="dark"] .form-control:disabled,
 html[data-bs-theme="dark"] .form-control[readonly] {
     background-color: #0b162b !important;
@@ -1302,10 +1352,55 @@ html[data-bs-theme="dark"] .kds-allergy-box {
 }
 
 html[data-bs-theme="dark"] .role-manager {
-    background-color: rgba(168, 85, 247, 0.18) !important;
-    color: #c084fc !important;
-    border-color: rgba(168, 85, 247, 0.35) !important;
+    background-color: rgba(168, 85, 247, 0.20) !important;
+    color: #d8b4fe !important;
+    border-color: rgba(168, 85, 247, 0.42) !important;
 }
+
+/* =========================================================================
+   HỆ THỐNG MÀU PHÂN BIỆT 13 CHỨC VỤ / VAI TRÒ (ĐỒNG BỘ SÁNG & TỐI)
+   ========================================================================= */
+.badge-role {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+/* Light Mode — từng chức vụ có màu đặc trưng dễ nhận diện */
+html[data-bs-theme="light"] .role-admin        { background-color: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+html[data-bs-theme="light"] .role-director     { background-color: #fef3c7; color: #92400e; border-color: #fcd34d; }
+html[data-bs-theme="light"] .role-manager      { background-color: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+html[data-bs-theme="light"] .role-reception    { background-color: #cffafe; color: #155e75; border-color: #67e8f9; }
+html[data-bs-theme="light"] .role-housekeeping { background-color: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+html[data-bs-theme="light"] .role-tech         { background-color: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+html[data-bs-theme="light"] .role-chef         { background-color: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+html[data-bs-theme="light"] .role-waiter       { background-color: #ffedd5; color: #9a3412; border-color: #fdba74; }
+html[data-bs-theme="light"] .role-cashier      { background-color: #ccfbf1; color: #115e59; border-color: #5eead4; }
+html[data-bs-theme="light"] .role-sales        { background-color: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+html[data-bs-theme="light"] .role-accountant   { background-color: #ecfccb; color: #3f6212; border-color: #bef264; }
+html[data-bs-theme="light"] .role-warehouse    { background-color: #f5e6d3; color: #7c2d12; border-color: #deb887; }
+html[data-bs-theme="light"] .role-customer     { background-color: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+html[data-bs-theme="light"] .role-default      { background-color: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+/* Dark Mode — phiên bản phát sáng dịu chuẩn tương phản WCAG AA */
+html[data-bs-theme="dark"] .role-director     { background-color: rgba(245, 196, 67, 0.22) !important; color: #fde047 !important; border-color: rgba(245, 196, 67, 0.45) !important; }
+html[data-bs-theme="dark"] .role-reception    { background-color: rgba(6, 182, 212, 0.22) !important;  color: #67e8f9 !important; border-color: rgba(6, 182, 212, 0.45) !important; }
+html[data-bs-theme="dark"] .role-housekeeping { background-color: rgba(236, 72, 153, 0.22) !important; color: #f9a8d4 !important; border-color: rgba(236, 72, 153, 0.45) !important; }
+html[data-bs-theme="dark"] .role-tech         { background-color: rgba(148, 163, 184, 0.22) !important; color: #cbd5e1 !important; border-color: rgba(148, 163, 184, 0.42) !important; }
+html[data-bs-theme="dark"] .role-chef         { background-color: rgba(239, 68, 68, 0.22) !important;  color: #fca5a5 !important; border-color: rgba(239, 68, 68, 0.45) !important; }
+html[data-bs-theme="dark"] .role-waiter       { background-color: rgba(249, 115, 22, 0.22) !important; color: #fdba74 !important; border-color: rgba(249, 115, 22, 0.45) !important; }
+html[data-bs-theme="dark"] .role-cashier      { background-color: rgba(20, 184, 166, 0.22) !important; color: #5eead4 !important; border-color: rgba(20, 184, 166, 0.45) !important; }
+html[data-bs-theme="dark"] .role-sales        { background-color: rgba(99, 102, 241, 0.24) !important; color: #a5b4fc !important; border-color: rgba(99, 102, 241, 0.48) !important; }
+html[data-bs-theme="dark"] .role-accountant   { background-color: rgba(132, 204, 22, 0.22) !important; color: #bef264 !important; border-color: rgba(132, 204, 22, 0.45) !important; }
+html[data-bs-theme="dark"] .role-warehouse    { background-color: rgba(217, 119, 6, 0.24) !important;  color: #fbbf24 !important; border-color: rgba(217, 119, 6, 0.48) !important; }
+html[data-bs-theme="dark"] .role-default      { background-color: rgba(100, 116, 139, 0.22) !important; color: #cbd5e1 !important; border-color: rgba(100, 116, 139, 0.42) !important; }
 
 html[data-bs-theme="dark"] .st-neutral,
 html[data-bs-theme="dark"] .badge.bg-light {
@@ -1380,6 +1475,52 @@ html[data-bs-theme="dark"] .btn-outline-secondary {
 html[data-bs-theme="dark"] .btn-outline-secondary:hover {
     background-color: #1c3158 !important;
     color: #ffffff !important;
+}
+
+/* Sửa triệt để lỗi nút btn-light / btn-white / input[type="file"] bị nền trắng chữ trắng trong Dark Mode */
+html[data-bs-theme="dark"] .btn-light,
+html[data-bs-theme="dark"] .btn-white,
+html[data-bs-theme="dark"] .btn.bg-white {
+    background-color: var(--gh-surface-2) !important;
+    border-color: var(--gh-border-strong) !important;
+    color: var(--gh-text-primary) !important;
+}
+
+html[data-bs-theme="dark"] .btn-light:hover,
+html[data-bs-theme="dark"] .btn-white:hover,
+html[data-bs-theme="dark"] .btn.bg-white:hover {
+    background-color: var(--gh-surface-hover) !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+html[data-bs-theme="dark"] .btn-light .text-dark,
+html[data-bs-theme="dark"] .btn-light i {
+    color: inherit;
+}
+
+html[data-bs-theme="dark"] .form-control[type="file"]::file-selector-button,
+html[data-bs-theme="dark"] .form-control[type="file"]::-webkit-file-upload-button {
+    background-color: #1d3561 !important;
+    color: #eef4ff !important;
+    border-color: var(--gh-border-strong) !important;
+}
+
+html[data-bs-theme="dark"] .form-control[type="file"]:hover::file-selector-button {
+    background-color: #26457d !important;
+    color: #ffffff !important;
+}
+
+html[data-bs-theme="dark"] .btn-light.text-danger {
+    color: #fca5a5 !important;
+}
+
+html[data-bs-theme="dark"] .btn-light.text-muted {
+    color: #c7d6f0 !important;
+}
+
+html[data-bs-theme="dark"] .table-responsive {
+    scrollbar-color: #27406e #0a152b;
 }
 
 html[data-bs-theme="dark"] .btn-charcoal {

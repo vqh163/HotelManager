@@ -1,0 +1,513 @@
+@page
+@model HotelManager.Pages.QuanLySales.QuanLyKhuyenMaiModel
+@{
+    ViewData["Title"] = "Quản lý Khuyến mãi & Mã Voucher";
+}
+
+<style>
+    .sales-hero-strip {
+        background: linear-gradient(135deg, var(--gh-navy-900, #0d2248) 0%, var(--gh-navy-800, #15346b) 100%);
+        color: #ffffff;
+        border-radius: 16px;
+        padding: 1.5rem 1.75rem;
+        border: 1px solid rgba(244, 190, 55, 0.35);
+        box-shadow: var(--gh-shadow-md);
+    }
+    .promo-code-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 800;
+        font-size: 0.85rem;
+        letter-spacing: 0.04em;
+        padding: 0.3rem 0.65rem;
+        border-radius: 8px;
+        background: var(--gh-accent-soft, rgba(29, 78, 216, 0.1));
+        color: var(--gh-accent, #1d4ed8);
+        border: 1px dashed var(--gh-accent, #1d4ed8);
+    }
+    .kpi-tile {
+        background: var(--gh-surface-1, #ffffff);
+        border: 1px solid var(--gh-border, #dce6f5);
+        border-radius: 14px;
+        padding: 1.15rem 1.25rem;
+        box-shadow: var(--gh-shadow-xs);
+        height: 100%;
+    }
+    .kpi-icon-box {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+    .kpi-value {
+        font-size: 1.65rem;
+        font-weight: 800;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+        color: var(--gh-text-primary, #0c1b3a);
+    }
+    .usage-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--gh-surface-2, #f6f9ff);
+        overflow: hidden;
+    }
+    .usage-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--gh-accent, #1d4ed8), var(--gh-gold-bright, #f4be37));
+    }
+</style>
+
+<div class="container-fluid py-3">
+    <!-- HEADER BANNER -->
+    <div class="sales-hero-strip d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge rounded-pill" style="background: rgba(244,190,55,0.2); color: #F7CD5B; border: 1px solid rgba(244,190,55,0.4);">
+                    <i class="bi bi-megaphone-fill me-1"></i> Nghiệp vụ Sales & Marketing
+                </span>
+            </div>
+            <h3 class="fw-bold mb-1 text-white">Quản lý Khuyến mãi & Mã Voucher</h3>
+            <p class="mb-0 small" style="color: rgba(255,255,255,0.82);">
+                Phát hành, kiểm soát hạn mức và đồng bộ tức thì mã giảm giá tới <strong>Đặt phòng Khách đoàn B2B</strong>, <strong>Đặt phòng Trực tuyến</strong> và <strong>Quầy Thu ngân Nhà hàng</strong>.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-page="/QuanLySales/DatPhongDoanB2B" class="btn btn-outline-light fw-semibold">
+                <i class="bi bi-people-fill me-1"></i> Đặt phòng Đoàn B2B
+            </a>
+            <button type="button" class="btn fw-bold px-3 shadow-sm"
+                    style="background: var(--gh-gold-bright, #f4be37); color: #1E1B08; border: 1px solid var(--gh-gold, #d49b1a);"
+                    onclick="moModalTaoMoi()">
+                <i class="bi bi-plus-circle-fill me-1"></i> Tạo Mã Voucher mới
+            </button>
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO KẾT QUẢ -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- 4 THẺ KPI -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box" style="background: var(--gh-accent-soft, rgba(29,78,216,0.1)); color: var(--gh-accent, #1d4ed8);">
+                    <i class="bi bi-ticket-perforated-fill"></i>
+                </div>
+                <div>
+                    <div class="small text-muted fw-semibold">Tổng chiến dịch</div>
+                    <div class="kpi-value">@Model.TongChienDich</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box" style="background: rgba(16,185,129,0.14); color: #10B981;">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                </div>
+                <div>
+                    <div class="small text-muted fw-semibold">Đang chạy hiệu lực</div>
+                    <div class="kpi-value">@Model.DangHoatDong</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box" style="background: var(--gh-gold-soft, rgba(212,155,26,0.14)); color: var(--gh-gold-deep, #b37807);">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div>
+                    <div class="small text-muted fw-semibold">Tổng lượt đã áp dụng</div>
+                    <div class="kpi-value">@Model.TongLuotDaDung</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-tile d-flex align-items-center gap-3">
+                <div class="kpi-icon-box" style="background: rgba(239,68,68,0.12); color: #EF4444;">
+                    <i class="bi bi-pause-circle-fill"></i>
+                </div>
+                <div>
+                    <div class="small text-muted fw-semibold">Tạm dừng / Hết hạn</div>
+                    <div class="kpi-value">@Model.TamDungHoacHetHan</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BỘ LỌC TÌM KIẾM -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body py-3">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold text-muted mb-1">Tìm theo Mã Voucher hoặc Tên chiến dịch</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" name="TuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="VD: HOLIDAY2024, DOANB2B15, VIP..." />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted mb-1">Phạm vi áp dụng</label>
+                    <select name="LocPhamVi" class="form-select">
+                        <option value="Tất cả phạm vi" selected="@(string.IsNullOrEmpty(Model.LocPhamVi) || Model.LocPhamVi == "Tất cả phạm vi")">Tất cả phạm vi</option>
+                        <option value="Tất cả" selected="@(Model.LocPhamVi == "Tất cả")">Toàn khách sạn (Phòng & Nhà hàng)</option>
+                        <option value="Phòng" selected="@(Model.LocPhamVi == "Phòng")">Chỉ Đặt phòng</option>
+                        <option value="Nhà hàng" selected="@(Model.LocPhamVi == "Nhà hàng")">Chỉ Nhà hàng</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Trạng thái</label>
+                    <select name="LocTrangThai" class="form-select">
+                        <option value="Tất cả" selected="@(string.IsNullOrEmpty(Model.LocTrangThai) || Model.LocTrangThai == "Tất cả")">Tất cả</option>
+                        <option value="Đang chạy" selected="@(Model.LocTrangThai == "Đang chạy")">Đang chạy</option>
+                        <option value="Sắp diễn ra" selected="@(Model.LocTrangThai == "Sắp diễn ra")">Sắp diễn ra</option>
+                        <option value="Tạm dừng" selected="@(Model.LocTrangThai == "Tạm dừng")">Tạm dừng</option>
+                        <option value="Hết hạn" selected="@(Model.LocTrangThai == "Hết hạn")">Hết hạn</option>
+                        <option value="Hết lượt" selected="@(Model.LocTrangThai == "Hết lượt")">Hết lượt</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-semibold flex-fill">
+                        <i class="bi bi-funnel-fill me-1"></i> Lọc
+                    </button>
+                    <a asp-page="./QuanLyKhuyenMai" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- BẢNG DANH SÁCH CHIẾN DỊCH -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0"><i class="bi bi-table me-2 text-primary"></i>Danh sách Chiến dịch Khuyến mãi (@Model.DanhSachKhuyenMai.Count)</h6>
+            <span class="small text-muted">Mã có hiệu lực sẽ tự động hiển thị gợi ý tại Quầy Thu ngân & Đặt phòng</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Mã Voucher</th>
+                        <th>Tên chương trình & Điều kiện</th>
+                        <th>Phạm vi</th>
+                        <th>Mức ưu đãi</th>
+                        <th>Hiệu lực</th>
+                        <th style="min-width: 150px;">Lượt sử dụng</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-4">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.DanhSachKhuyenMai.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-ticket-detailed fs-1 d-block mb-2 opacity-50"></i>
+                                Chưa có chương trình khuyến mãi nào khớp với bộ lọc hiện tại.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var km in Model.DanhSachKhuyenMai)
+                        {
+                            string tt = km.TrangThaiThucTe;
+                            string badgeClass = tt switch
+                            {
+                                "Đang chạy" => "bg-success-subtle text-success border border-success-subtle",
+                                "Sắp diễn ra" => "bg-info-subtle text-info border border-info-subtle",
+                                "Tạm dừng" => "bg-warning-subtle text-warning border border-warning-subtle",
+                                _ => "bg-danger-subtle text-danger border border-danger-subtle"
+                            };
+                            string phamViIcon = km.PhamViApDung switch
+                            {
+                                "Phòng" => "bi-door-open-fill text-primary",
+                                "Nhà hàng" => "bi-cup-hot-fill text-warning",
+                                _ => "bi-stars text-info"
+                            };
+                            int phanTramDung = (km.SoLuongToiDa.HasValue && km.SoLuongToiDa.Value > 0)
+                                ? Math.Min(100, (int)Math.Round(km.DaSuDung * 100.0 / km.SoLuongToiDa.Value))
+                                : (km.DaSuDung > 0 ? 15 : 0);
+
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="promo-code-chip">
+                                        <i class="bi bi-ticket-perforated"></i>@km.MaCode
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@km.TenChuongTrinh</div>
+                                    <div class="small text-muted">
+                                        @if (km.DonToiThieu is > 0)
+                                        {
+                                            <span>Đơn tối thiểu: <strong>@km.DonToiThieu.Value.ToString("N0")đ</strong></span>
+                                        }
+                                        else
+                                        {
+                                            <span>Không yêu cầu giá trị đơn tối thiểu</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(km.MoTa))
+                                        {
+                                            <span> · @km.MoTa</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-body-secondary text-body border px-2 py-1 fw-semibold">
+                                        <i class="bi @phamViIcon me-1"></i>@km.PhamViApDung
+                                    </span>
+                                </td>
+                                <td style="font-variant-numeric: tabular-nums;">
+                                    @if (km.LoaiGiam == "Phần trăm")
+                                    {
+                                        <div class="fw-bold text-primary fs-6">-@km.GiaTriGiam.ToString("0.##")%</div>
+                                        @if (km.GiamToiDa is > 0)
+                                        {
+                                            <div class="small text-muted">Tối đa @km.GiamToiDa.Value.ToString("N0")đ</div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-bold text-primary fs-6">-@km.GiaTriGiam.ToString("N0")đ</div>
+                                        <div class="small text-muted">Giảm trực tiếp</div>
+                                    }
+                                </td>
+                                <td class="small" style="font-variant-numeric: tabular-nums;">
+                                    <div><i class="bi bi-calendar-event me-1 text-muted"></i>@km.NgayBatDau.ToString("dd/MM/yyyy")</div>
+                                    <div class="text-muted">đến @km.NgayKetThuc.ToString("dd/MM/yyyy")</div>
+                                </td>
+                                <td style="font-variant-numeric: tabular-nums;">
+                                    <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                        <span>@km.DaSuDung lượt</span>
+                                        <span class="text-muted">@(km.SoLuongToiDa.HasValue && km.SoLuongToiDa > 0 ? $"/ {km.SoLuongToiDa}" : "Không giới hạn")</span>
+                                    </div>
+                                    <div class="usage-bar">
+                                        <div class="usage-bar-fill" style="width: @phanTramDung%;"></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill px-2 py-1 @badgeClass">@tt</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" title="Chỉnh sửa"
+                                                onclick="moModalSua(this)"
+                                                data-id="@km.MaKhuyenMai"
+                                                data-code="@km.MaCode"
+                                                data-ten="@km.TenChuongTrinh"
+                                                data-phamvi="@km.PhamViApDung"
+                                                data-loaigiam="@km.LoaiGiam"
+                                                data-giatri="@km.GiaTriGiam.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-giamtoida="@(km.GiamToiDa?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                                data-dontoithieu="@(km.DonToiThieu?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                                data-batdau="@km.NgayBatDau.ToString("yyyy-MM-dd")"
+                                                data-ketthuc="@km.NgayKetThuc.ToString("yyyy-MM-dd")"
+                                                data-soluong="@(km.SoLuongToiDa?.ToString() ?? "")"
+                                                data-trangthai="@km.TrangThai"
+                                                data-mota="@(km.MoTa ?? "")">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <form method="post" asp-page-handler="DoiTrangThai" class="d-inline">
+                                            <input type="hidden" name="maKhuyenMai" value="@km.MaKhuyenMai" />
+                                            <button type="submit"
+                                                    class="btn btn-sm @(km.TrangThai == "Hoạt động" ? "btn-outline-warning" : "btn-outline-success")"
+                                                    title="@(km.TrangThai == "Hoạt động" ? "Tạm dừng mã" : "Kích hoạt lại mã")">
+                                                <i class="bi @(km.TrangThai == "Hoạt động" ? "bi-pause-fill" : "bi-play-fill")"></i>
+                                            </button>
+                                        </form>
+                                        @if (km.DaSuDung == 0)
+                                        {
+                                            <form method="post" asp-page-handler="Xoa" class="d-inline"
+                                                  onsubmit="return confirm('Xác nhận xóa mã Voucher @km.MaCode?');">
+                                                <input type="hidden" name="maKhuyenMai" value="@km.MaKhuyenMai" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa mã chưa dùng">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TẠO / SỬA CHIẾN DỊCH KHUYẾN MÃI -->
+<div class="modal fade" id="modalKhuyenMai" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0" style="background: linear-gradient(135deg, var(--gh-navy-900, #0d2248) 0%, var(--gh-navy-800, #15346b) 100%); color: #ffffff;">
+                <h5 class="modal-title fw-bold" id="modalKmTitle">
+                    <i class="bi bi-ticket-perforated-fill me-2 text-warning"></i>Tạo Mã Voucher / Chiến dịch mới
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="LuuKhuyenMai">
+                <input type="hidden" asp-for="FormModel.MaKhuyenMai" id="kmMaKhuyenMai" />
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Mã Voucher (In hoa, không dấu) <span class="text-danger">*</span></label>
+                            <input asp-for="FormModel.MaCode" id="kmMaCode" class="form-control text-uppercase fw-bold"
+                                   placeholder="VD: SUMMER20, B2B15" required maxlength="30" />
+                            <div class="form-text">Chỉ dùng A-Z, 0-9, dấu - hoặc _.</div>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Tên chương trình khuyến mãi <span class="text-danger">*</span></label>
+                            <input asp-for="FormModel.TenChuongTrinh" id="kmTen" class="form-control"
+                                   placeholder="VD: Ưu đãi Mùa Hè Grand Horizon -20%" required maxlength="150" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Phạm vi áp dụng</label>
+                            <select asp-for="FormModel.PhamViApDung" id="kmPhamVi" class="form-select">
+                                <option value="Tất cả">Tất cả (Phòng & Nhà hàng)</option>
+                                <option value="Phòng">Chỉ Đặt phòng</option>
+                                <option value="Nhà hàng">Chỉ Nhà hàng</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Hình thức giảm</label>
+                            <select asp-for="FormModel.LoaiGiam" id="kmLoaiGiam" class="form-select" onchange="capNhatNhanGiaTri()">
+                                <option value="Phần trăm">Giảm theo Phần trăm (%)</option>
+                                <option value="Số tiền">Giảm Số tiền cố định (VNĐ)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold" id="lblGiaTriGiam">Giá trị giảm (%) <span class="text-danger">*</span></label>
+                            <input asp-for="FormModel.GiaTriGiam" id="kmGiaTri" type="number" step="0.01" min="1" class="form-control fw-bold" required />
+                        </div>
+
+                        <div class="col-md-4" id="boxGiamToiDa">
+                            <label class="form-label small fw-bold">Giảm tối đa (VNĐ)</label>
+                            <input asp-for="FormModel.GiamToiDa" id="kmGiamToiDa" type="number" min="0" step="1000" class="form-control" placeholder="Bỏ trống = không giới hạn" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Đơn tối thiểu (VNĐ)</label>
+                            <input asp-for="FormModel.DonToiThieu" id="kmDonToiThieu" type="number" min="0" step="1000" class="form-control" placeholder="0 = áp dụng mọi đơn" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Tổng số lượt tối đa</label>
+                            <input asp-for="FormModel.SoLuongToiDa" id="kmSoLuong" type="number" min="0" class="form-control" placeholder="Bỏ trống = không giới hạn" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Ngày bắt đầu <span class="text-danger">*</span></label>
+                            <input asp-for="FormModel.NgayBatDau" id="kmBatDau" type="date" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Ngày kết thúc <span class="text-danger">*</span></label>
+                            <input asp-for="FormModel.NgayKetThuc" id="kmKetThuc" type="date" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Trạng thái phát hành</label>
+                            <select asp-for="FormModel.TrangThai" id="kmTrangThai" class="form-select">
+                                <option value="Hoạt động">Hoạt động ngay</option>
+                                <option value="Tạm dừng">Tạm dừng (Nháp)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Mô tả / Điều kiện áp dụng nội bộ</label>
+                            <textarea asp-for="FormModel.MoTa" id="kmMoTa" class="form-control" rows="2" maxlength="255"
+                                      placeholder="Ghi chú ngắn gọn cho Lễ tân, Sales và Thu ngân..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">
+                        <i class="bi bi-save-fill me-1"></i> Lưu Chiến dịch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function capNhatNhanGiaTri() {
+            const loai = document.getElementById('kmLoaiGiam').value;
+            const lbl = document.getElementById('lblGiaTriGiam');
+            const boxMax = document.getElementById('boxGiamToiDa');
+            if (loai === 'Phần trăm') {
+                lbl.innerHTML = 'Giá trị giảm (%) <span class="text-danger">*</span>';
+                boxMax.style.display = '';
+            } else {
+                lbl.innerHTML = 'Số tiền giảm (VNĐ) <span class="text-danger">*</span>';
+                boxMax.style.display = 'none';
+            }
+        }
+
+        function moModalTaoMoi() {
+            const today = new Date().toISOString().split('T')[0];
+            const nextQuarter = new Date();
+            nextQuarter.setMonth(nextQuarter.getMonth() + 3);
+            const endStr = nextQuarter.toISOString().split('T')[0];
+
+            document.getElementById('modalKmTitle').innerHTML = '<i class="bi bi-ticket-perforated-fill me-2 text-warning"></i>Tạo Mã Voucher / Chiến dịch mới';
+            document.getElementById('kmMaKhuyenMai').value = '';
+            document.getElementById('kmMaCode').value = '';
+            document.getElementById('kmTen').value = '';
+            document.getElementById('kmPhamVi').value = 'Tất cả';
+            document.getElementById('kmLoaiGiam').value = 'Phần trăm';
+            document.getElementById('kmGiaTri').value = '10';
+            document.getElementById('kmGiamToiDa').value = '';
+            document.getElementById('kmDonToiThieu').value = '';
+            document.getElementById('kmSoLuong').value = '100';
+            document.getElementById('kmBatDau').value = today;
+            document.getElementById('kmKetThuc').value = endStr;
+            document.getElementById('kmTrangThai').value = 'Hoạt động';
+            document.getElementById('kmMoTa').value = '';
+            capNhatNhanGiaTri();
+
+            new bootstrap.Modal(document.getElementById('modalKhuyenMai')).show();
+        }
+
+        function moModalSua(btn) {
+            document.getElementById('modalKmTitle').innerHTML = '<i class="bi bi-pencil-square me-2 text-warning"></i>Cập nhật Mã Voucher: ' + btn.dataset.code;
+            document.getElementById('kmMaKhuyenMai').value = btn.dataset.id;
+            document.getElementById('kmMaCode').value = btn.dataset.code;
+            document.getElementById('kmTen').value = btn.dataset.ten;
+            document.getElementById('kmPhamVi').value = btn.dataset.phamvi;
+            document.getElementById('kmLoaiGiam').value = btn.dataset.loaigiam;
+            document.getElementById('kmGiaTri').value = btn.dataset.giatri;
+            document.getElementById('kmGiamToiDa').value = btn.dataset.giamtoida;
+            document.getElementById('kmDonToiThieu').value = btn.dataset.dontoithieu;
+            document.getElementById('kmSoLuong').value = btn.dataset.soluong;
+            document.getElementById('kmBatDau').value = btn.dataset.batdau;
+            document.getElementById('kmKetThuc').value = btn.dataset.ketthuc;
+            document.getElementById('kmTrangThai').value = btn.dataset.trangthai;
+            document.getElementById('kmMoTa').value = btn.dataset.mota;
+            capNhatNhanGiaTri();
+
+            new bootstrap.Modal(document.getElementById('modalKhuyenMai')).show();
+        }
+    </script>
+}

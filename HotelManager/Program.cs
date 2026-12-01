@@ -107,7 +107,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(HangSoHeThong.PolicyTienSanh, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicySuCo, policy =>
-        policy.RequireRole(HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroQuanTri, HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroBuongPhong, HangSoHeThong.VaiTroBuongPhongCu, HangSoHeThong.VaiTroKyThuat, HangSoHeThong.VaiTroKyThuatCu))
+        policy.RequireRole(HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroQuanTri, HangSoHeThong.VaiTroQuanTriCu, HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroBuongPhong, HangSoHeThong.VaiTroBuongPhongCu, HangSoHeThong.VaiTroKyThuat, HangSoHeThong.VaiTroKyThuatCu))
     .AddPolicy(HangSoHeThong.PolicyBuongPhong, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroBuongPhong, HangSoHeThong.VaiTroBuongPhongCu, HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicyKhachHang, policy =>
@@ -116,12 +116,14 @@ builder.Services.AddAuthorizationBuilder()
         policy.RequireRole(HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroSales, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicyDoiTacB2B, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroSales, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroKeToan))
+    .AddPolicy(HangSoHeThong.PolicySales, policy =>
+        policy.RequireRole(HangSoHeThong.VaiTroSales, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicyThanhToan, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroKeToan, HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc))
     .AddPolicy(HangSoHeThong.PolicyBaoCao, policy =>
         policy.RequireRole(HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroKeToan, HangSoHeThong.VaiTroSales))
     .AddPolicy(HangSoHeThong.PolicyXemAnhKyc, policy =>
-        policy.RequireRole(HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroQuanTri));
+        policy.RequireRole(HangSoHeThong.VaiTroLeTan, HangSoHeThong.VaiTroQuanLy, HangSoHeThong.VaiTroGiamDoc, HangSoHeThong.VaiTroQuanTri, HangSoHeThong.VaiTroQuanTriCu));
 
 builder.Services.AddRazorPages(options =>
 {
@@ -132,14 +134,19 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/QuanLyNhaHang", HangSoHeThong.PolicyNhaHang);
     options.Conventions.AuthorizePage("/QuanLyNhaHang/QuanLyOrder", HangSoHeThong.PolicyThucDon);
     options.Conventions.AuthorizePage("/QuanLyNhaHang/QuanLyThucDon", HangSoHeThong.PolicyThucDon);
-    options.Conventions.AuthorizePage("/QuanLyNhaHang/ThemMon", HangSoHeThong.PolicyThucDon);
-    options.Conventions.AuthorizePage("/QuanLyNhaHang/SuaMon", HangSoHeThong.PolicyThucDon);
+    options.Conventions.AuthorizePage("/QuanLyNhaHang/ThemMon", HangSoHeThong.PolicyQuanLyCap);
+    options.Conventions.AuthorizePage("/QuanLyNhaHang/SuaMon", HangSoHeThong.PolicyQuanLyCap);
     options.Conventions.AuthorizePage("/QuanLyNhaHang/QuayThuNgan", HangSoHeThong.PolicyThuNgan);
     options.Conventions.AuthorizePage("/QuanLyNhaHang/LichSuHoaDon", HangSoHeThong.PolicyThuNgan);
     options.Conventions.AuthorizePage("/QuanLyNhaHang/ThemBan", HangSoHeThong.PolicyQuanLyCap);
     options.Conventions.AuthorizePage("/QuanLyNhaHang/SuaBan", HangSoHeThong.PolicyQuanLyCap);
-    options.Conventions.AuthorizeFolder("/QuanLyThanhToanVaHoaDon", HangSoHeThong.PolicyThanhToan);
-    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/ThanhToanKhachHang");
+    // Phân quyền tách bạch từng trang Thanh toán & Hóa đơn (tránh AuthorizeFolder chặn Khách hàng vào ThanhToanKhachHang)
+    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", HangSoHeThong.PolicyThanhToan);
+    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/QuanLyThanhToan", HangSoHeThong.PolicyThanhToan);
+    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/QuanLyGiaoDich", HangSoHeThong.PolicyThanhToan);
+    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/QuanLyTienCoc", HangSoHeThong.PolicyThanhToan);
+    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/XuatHoaDonGTGT", HangSoHeThong.PolicyThanhToan);
+    options.Conventions.AuthorizePage("/QuanLyThanhToanVaHoaDon/ThanhToanKhachHang", HangSoHeThong.PolicyKhachHang);
     options.Conventions.AuthorizeFolder("/QuanLyBaoCaoThongKe", HangSoHeThong.PolicyBaoCao);
     options.Conventions.AuthorizeFolder("/QuanLyLichCaNhan", HangSoHeThong.PolicyNoiBo);
     // Phân quyền chi tiết cho thư mục Quản lý Hồ sơ Khách hàng & Đối tác (UC_05)
@@ -149,6 +156,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizePage("/QuanLyHoSo/QuanLyDanhGiaKhieuNai", HangSoHeThong.PolicyHoSoNoiBo);
     options.Conventions.AuthorizePage("/QuanLyHoSo/ChatHoTro", HangSoHeThong.PolicyHoSoNoiBo);
     options.Conventions.AuthorizePage("/QuanLyHoSo/QuanLyDoiTacB2B", HangSoHeThong.PolicyDoiTacB2B);
+    options.Conventions.AuthorizeFolder("/QuanLySales", HangSoHeThong.PolicySales);
     options.Conventions.AllowAnonymousToPage("/QuanLyHoSo/ChatKhachHangApi");
     options.Conventions.AuthorizeFolder("/QuanLyTienSanh", HangSoHeThong.PolicyTienSanh);
     options.Conventions.AuthorizeFolder("/QuanLySuCo", HangSoHeThong.PolicySuCo);
@@ -414,6 +422,112 @@ static void DongBoDuLieuCuVaoCSDL(WebApplication app)
                     db.DICH_VU.Add(mon);
                 }
             }
+            db.SaveChanges();
+        }
+
+        // H. Tự động khởi tạo 5 mã Khuyến mãi / Voucher nền tảng nếu bảng KHUYEN_MAI còn trống
+        if (!db.KHUYEN_MAI.AsNoTracking().Any())
+        {
+            var today = DateTime.Today;
+            var khuyenMaiMau = new[]
+            {
+                new KHUYEN_MAI
+                {
+                    MaKhuyenMai = "KM_HOLIDAY10",
+                    MaCode = "HOLIDAY2024",
+                    TenChuongTrinh = "Ưu đãi Lễ Hội Grand Horizon (-10%)",
+                    PhamViApDung = "Tất cả",
+                    LoaiGiam = "Phần trăm",
+                    GiaTriGiam = 10m,
+                    GiamToiDa = 500000m,
+                    DonToiThieu = 0m,
+                    NgayBatDau = today.AddDays(-7),
+                    NgayKetThuc = today.AddYears(1),
+                    SoLuongToiDa = 500,
+                    DaSuDung = 0,
+                    TrangThai = "Hoạt động",
+                    MoTa = "Áp dụng cho cả Đặt phòng và Nhà hàng, giảm tối đa 500.000 VNĐ.",
+                    NguoiTao = "Hệ thống",
+                    ThoiGianTao = DateTime.Now
+                },
+                new KHUYEN_MAI
+                {
+                    MaKhuyenMai = "KM_VIP10",
+                    MaCode = "VIP10",
+                    TenChuongTrinh = "Voucher Khách Hàng Thân Thiết (-10%)",
+                    PhamViApDung = "Tất cả",
+                    LoaiGiam = "Phần trăm",
+                    GiaTriGiam = 10m,
+                    GiamToiDa = 1000000m,
+                    DonToiThieu = 0m,
+                    NgayBatDau = today.AddDays(-7),
+                    NgayKetThuc = today.AddYears(1),
+                    SoLuongToiDa = 300,
+                    DaSuDung = 0,
+                    TrangThai = "Hoạt động",
+                    MoTa = "Dành cho khách VIP đặt phòng trực tiếp hoặc dùng bữa tại nhà hàng.",
+                    NguoiTao = "Hệ thống",
+                    ThoiGianTao = DateTime.Now
+                },
+                new KHUYEN_MAI
+                {
+                    MaKhuyenMai = "KM_VIP20",
+                    MaCode = "VIP20",
+                    TenChuongTrinh = "Tri ân Hội Viên Kim Cương (-20%)",
+                    PhamViApDung = "Nhà hàng",
+                    LoaiGiam = "Phần trăm",
+                    GiaTriGiam = 20m,
+                    GiamToiDa = 800000m,
+                    DonToiThieu = 300000m,
+                    NgayBatDau = today.AddDays(-7),
+                    NgayKetThuc = today.AddYears(1),
+                    SoLuongToiDa = 100,
+                    DaSuDung = 0,
+                    TrangThai = "Hoạt động",
+                    MoTa = "Giảm 20% hóa đơn nhà hàng từ 300.000 VNĐ.",
+                    NguoiTao = "Hệ thống",
+                    ThoiGianTao = DateTime.Now
+                },
+                new KHUYEN_MAI
+                {
+                    MaKhuyenMai = "KM_GIAM50K",
+                    MaCode = "GIAM50K",
+                    TenChuongTrinh = "Voucher Tiền Mặt Nhà Hàng (-50.000đ)",
+                    PhamViApDung = "Nhà hàng",
+                    LoaiGiam = "Số tiền",
+                    GiaTriGiam = 50000m,
+                    GiamToiDa = null,
+                    DonToiThieu = 150000m,
+                    NgayBatDau = today.AddDays(-7),
+                    NgayKetThuc = today.AddYears(1),
+                    SoLuongToiDa = 200,
+                    DaSuDung = 0,
+                    TrangThai = "Hoạt động",
+                    MoTa = "Giảm trực tiếp 50.000 VNĐ cho hóa đơn ẩm thực từ 150.000 VNĐ.",
+                    NguoiTao = "Hệ thống",
+                    ThoiGianTao = DateTime.Now
+                },
+                new KHUYEN_MAI
+                {
+                    MaKhuyenMai = "KM_DOAN15",
+                    MaCode = "DOANB2B15",
+                    TenChuongTrinh = "Ưu đãi Khách Đoàn & Hội Nghị (-15%)",
+                    PhamViApDung = "Phòng",
+                    LoaiGiam = "Phần trăm",
+                    GiaTriGiam = 15m,
+                    GiamToiDa = 5000000m,
+                    DonToiThieu = 2000000m,
+                    NgayBatDau = today.AddDays(-7),
+                    NgayKetThuc = today.AddYears(1),
+                    SoLuongToiDa = 100,
+                    DaSuDung = 0,
+                    TrangThai = "Hoạt động",
+                    MoTa = "Dành riêng cho booking phòng Khách đoàn / Đối tác B2B từ 2.000.000 VNĐ.",
+                    NguoiTao = "Hệ thống",
+                    ThoiGianTao = DateTime.Now
+                }
+            };
+            db.KHUYEN_MAI.AddRange(khuyenMaiMau);
             db.SaveChanges();
         }
     }

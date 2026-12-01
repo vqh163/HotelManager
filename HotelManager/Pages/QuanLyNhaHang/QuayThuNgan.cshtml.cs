@@ -155,6 +155,7 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
         public List<string> DanhSachSoPhongLuuTru { get; set; } = new List<string>();
         public List<PhongDangOOptionDto> DanhSachPhongDangO { get; set; } = new List<PhongDangOOptionDto>();
         public List<string> DanhSachGoiYVip { get; set; } = new List<string>();
+        public List<string> DanhSachGoiYVoucher { get; set; } = new List<string>();
 
         // Số liệu phục vụ Báo cáo Quản lý
         public decimal TongDoanhThuDaThanhToan { get; set; }
@@ -233,6 +234,20 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                     .ToListAsync();
                 DanhSachGoiYVip = khachVipDb
                     .Select(k => $"{(!string.IsNullOrWhiteSpace(k.SDT) ? k.SDT : k.MaKH)}|{k.HoTen} — Hạng {k.HangThanhVien} (-{HangSoHeThong.LayTyLeGiamGiaTheoHang(k.HangThanhVien) * 100:0}%)")
+                    .ToList();
+
+                // Gợi ý các mã Voucher Nhà hàng còn hiệu lực do bộ phận Sales phát hành
+                var today = DateTime.Today;
+                var dsKmNhaHang = await _context.KHUYEN_MAI.AsNoTracking()
+                    .Where(k => k.TrangThai == "Hoạt động"
+                             && k.NgayBatDau <= today
+                             && k.NgayKetThuc >= today
+                             && (k.PhamViApDung == "Tất cả" || k.PhamViApDung == "Nhà hàng"))
+                    .OrderByDescending(k => k.ThoiGianTao)
+                    .ToListAsync();
+                DanhSachGoiYVoucher = dsKmNhaHang
+                    .Where(k => !k.SoLuongToiDa.HasValue || k.SoLuongToiDa.Value <= 0 || k.DaSuDung < k.SoLuongToiDa.Value)
+                    .Select(k => $"{k.MaCode}|{k.TenChuongTrinh} ({(k.LoaiGiam == "Phần trăm" ? $"-{k.GiaTriGiam:0.##}%" : $"-{k.GiaTriGiam:N0}đ")})")
                     .ToList();
 
                 // 2. Truy vấn danh sách hóa đơn nhà hàng, bàn và nhân viên bằng LINQ
@@ -368,21 +383,36 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                     return RedirectToPage();
                 }
 
-                string code = (maVoucher ?? string.Empty).Trim().ToUpper();
+                string code = (maVoucher ?? string.Empty).Trim().ToUpperInvariant();
+                if (string.IsNullOrWhiteSpace(code))
+                {
+                    TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
+                    TempData["ErrorMessage"] = "Vui lòng nhập mã Voucher cần áp dụng!";
+                    return RedirectToPage();
+                }
+
                 var dsMon = DocDanhSachMonTuJson(hd.DanhSachMonJson);
                 decimal tamTinh = dsMon.Sum(x => x.ThanhTien);
                 if (tamTinh == 0) tamTinh = hd.TongTienMonAn ?? 0m;
 
-                decimal soTienGiam;
-                if (code == "HOLIDAY2024" || code == "VIP10") soTienGiam = Math.Round(tamTinh * 0.10m, 0);
-                else if (code == "VIP20") soTienGiam = Math.Round(tamTinh * 0.20m, 0);
-                else if (code == "GIAM50K") soTienGiam = 50000m;
-                else
+                // Tra cứu và xác thực Voucher trực tiếp từ bảng KHUYEN_MAI do Sales quản lý
+                var km = await _context.KHUYEN_MAI.FirstOrDefaultAsync(k => k.MaCode == code);
+                if (km == null)
                 {
-                    TempData["ErrorMessage"] = $"Mã giảm giá '{code}' không tồn tại! (Gợi ý: HOLIDAY2024, VIP10, VIP20, GIAM50K)";
+                    TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
+                    TempData["ErrorMessage"] = $"Mã giảm giá '{code}' không tồn tại trong hệ thống khuyến mãi!";
                     return RedirectToPage();
                 }
 
+                var (hopLe, loi) = km.KiemTraHopLe("Nhà hàng", tamTinh, DateTime.Now);
+                if (!hopLe)
+                {
+                    TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
+                    TempData["ErrorMessage"] = loi;
+                    return RedirectToPage();
+                }
+
+                decimal soTienGiam = km.TinhSoTienGiam(tamTinh);
                 decimal phiPhucVu = Math.Round(tamTinh * HangSoHeThong.TyLePhiPhucVuNhaHang, 0);
                 decimal thueVAT = Math.Round(tamTinh * HangSoHeThong.TyLeThueVAT, 0);
 
@@ -390,12 +420,22 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                 hd.PhiPhucVu = phiPhucVu;
                 hd.TienThueVAT = thueVAT;
                 hd.ThanhTien = Math.Max(0, tamTinh + phiPhucVu + thueVAT - soTienGiam);
+                km.DaSuDung += 1;
+
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                    TenDangNhap = User.Identity?.Name ?? "Thu ngân",
+                    HanhDong = "Áp dụng Voucher Nhà hàng",
+                    ChiTiet = $"HĐ {hd.MaHoaDonNhaHang} áp dụng mã {km.MaCode} ({km.TenChuongTrinh}) — Giảm {soTienGiam:N0} VND.",
+                    ThoiGian = DateTime.Now
+                });
                 await _context.SaveChangesAsync();
 
                 ThuNganDataStore.SaveLog(User.Identity?.Name ?? "Thu ngân", HangSoHeThong.VaiTroThuNgan,
-                    "Áp dụng Voucher", hd.MaHoaDonNhaHang, $"Mã {code} - Giảm {soTienGiam:N0} VND");
+                    "Áp dụng Voucher", hd.MaHoaDonNhaHang, $"Mã {km.MaCode} ({km.TenChuongTrinh}) - Giảm {soTienGiam:N0} VND");
                 TempData["SelectedMaHD"] = hd.MaHoaDonNhaHang;
-                TempData["SuccessMessage"] = $"Đã áp dụng mã {code} cho hóa đơn {hd.MaHoaDonNhaHang} (Giảm {soTienGiam:N0} VND)!";
+                TempData["SuccessMessage"] = $"Đã áp dụng mã {km.MaCode} ({km.TenChuongTrinh}) cho hóa đơn {hd.MaHoaDonNhaHang} (Giảm {soTienGiam:N0} VND)!";
             }
             catch (Exception ex)
             {
@@ -916,8 +956,16 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                 var hd = await _context.HOA_DON_NHA_HANG.FirstOrDefaultAsync(h => h.MaHoaDonNhaHang == maHoaDonHuy);
                 if (hd != null)
                 {
+                    if (string.Equals(hd.TrangThaiThanhToan, HangSoHeThong.HoaDonNHDaThanhToan, StringComparison.OrdinalIgnoreCase)
+                        || (hd.HinhThucThanhToan ?? "").StartsWith("Đã Thanh Toán", StringComparison.OrdinalIgnoreCase))
+                    {
+                        TempData["ErrorMessage"] = $"Hóa đơn {maHoaDonHuy} đã chốt thanh toán, không thể hủy trực tiếp tại Quầy Thu ngân (vui lòng hoàn tiền qua Sổ cái Kế toán)!";
+                        return RedirectToPage();
+                    }
+
                     hd.TrangThaiThanhToan = "Đã Hủy";
                     hd.HinhThucThanhToan = "Đã Hủy";
+                    hd.DAT_PHONGMaDatPhong = null; // Gỡ liên kết ghi nợ phòng để không cộng nhầm lúc Check-out
 
                     if (!string.IsNullOrWhiteSpace(hd.BAN_NHA_HANGMaBan))
                     {

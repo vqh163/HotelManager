@@ -52,13 +52,16 @@
             <div class="card shadow-sm border-0 rounded-4 p-4">
                 <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
                     <div>
-                        <h4 class="fw-bold text-dark mb-1">GRAND HORIZON HOTEL</h4>
-                        <p class="text-muted small mb-0">Biên lai thanh toán lưu trú & dịch vụ</p>
+                        <img src="~/images/logo.png" alt="Grand Horizon Hotel" style="height: 50px; width: auto; object-fit: contain;" class="d-block mb-1" />
+                        <p class="text-muted small mb-0">Biên lai thanh toán lưu trú &amp; dịch vụ</p>
                     </div>
                     <div class="text-end">
                         @if (Model.HoaDonDaChot != null)
                         {
-                            <span class="badge bg-success fs-6 px-3 py-2 mb-1">ĐÃ THANH TOÁN</span>
+                            bool daThuTien = string.Equals(Model.HoaDonDaChot.TrangThaiThanhToan?.Trim(), "Đã thanh toán", StringComparison.OrdinalIgnoreCase);
+                            <span class="badge @(daThuTien ? "bg-success" : "bg-warning text-dark") fs-6 px-3 py-2 mb-1">
+                                @(daThuTien ? "ĐÃ THANH TOÁN" : "CHỜ THANH TOÁN (TÁCH / CHIA)")
+                            </span>
                             <div class="small text-muted">Mã HĐ: <strong>@Model.HoaDonDaChot.MaHoaDon</strong></div>
                             <div class="small text-muted">Ngày lập: @Model.HoaDonDaChot.NgayLap?.ToString("dd/MM/yyyy HH:mm")</div>
                         }
@@ -242,6 +245,58 @@
                             <i class="bi bi-check-circle-fill me-2"></i>CHỐT HÓA ĐƠN & CHECK-OUT
                         </button>
                     </form>
+
+                    <!-- TÙY CHỌN MỚI: LẬP HÓA ĐƠN CHỜ THU ĐỂ CHIA / TÁCH / GHÉP (VD: 2 CẶP CHIA ĐÔI BILL) -->
+                    <div class="border-top mt-4 pt-3">
+                        <div class="p-3 rounded-3 border" style="background: var(--gh-surface-2, #f6f9ff); border-color: var(--gh-border-strong, #c2d4ee) !important;">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge rounded-pill" style="background: linear-gradient(135deg, var(--gh-navy-900, #0d2248), var(--gh-navy-800, #15346b)); color: #fde047;">
+                                    <i class="bi bi-diagram-3-fill me-1"></i>Tách · Chia · Ghép Bill
+                                </span>
+                            </div>
+                            <div class="small text-muted mb-3">
+                                Khách ở chung phòng muốn <strong>chia đều thành 2–10 hóa đơn</strong> để tự thanh toán riêng, tách riêng tiền phòng & dịch vụ, hoặc ghép nhiều phòng?
+                            </div>
+                            <form method="post" asp-page-handler="LapHoaDonChoThu">
+                                <input type="hidden" name="MaDatPhong" value="@Model.DatPhong.MaDatPhong" />
+                                <button type="submit" class="btn btn-outline-primary w-100 fw-bold rounded-3"
+                                        onclick="return confirm('Hoàn tất Check-out Phòng @Model.Phong.SoPhong và lập hóa đơn Chờ thanh toán để sang Quầy Hóa đơn thực hiện Chia / Tách / Ghép?');">
+                                    <i class="bi bi-scissors me-1"></i> Lập Hóa đơn Chờ thu (Tách / Chia / Ghép)
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (Model.HoaDonDaChot != null && !string.Equals(Model.HoaDonDaChot.TrangThaiThanhToan?.Trim(), "Đã thanh toán", StringComparison.OrdinalIgnoreCase))
+            {
+                <div class="card shadow-sm border-0 rounded-4 p-4" style="background: var(--gh-surface-1, #ffffff); border: 1px solid var(--gh-border, #dce6f5) !important;">
+                    <h5 class="fw-bold text-warning mb-2">
+                        <i class="bi bi-hourglass-split me-2"></i>Hóa đơn đang Chờ thanh toán
+                    </h5>
+                    <p class="small text-muted mb-3">
+                        Hóa đơn <strong>@Model.HoaDonDaChot.MaHoaDon</strong> đã được lập ở trạng thái chờ thu để phục vụ Tách / Chia / Ghép và thanh toán từng phần.
+                    </p>
+                    <div class="d-grid gap-2">
+                        @if (User.IsInRole("Khách hàng"))
+                        {
+                            <a asp-page="/QuanLyThanhToanVaHoaDon/ThanhToanKhachHang" asp-route-MaTraCuu="@Model.HoaDonDaChot.MaHoaDon"
+                               class="btn btn-primary fw-bold rounded-3">
+                                <i class="bi bi-credit-card-2-front me-1"></i> Thanh toán trực tuyến ngay
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-page="/QuanLyThanhToanVaHoaDon/QuanLyHoaDon" asp-route-TuKhoa="@Model.HoaDonDaChot.MaHoaDon"
+                               class="btn btn-primary fw-bold rounded-3">
+                                <i class="bi bi-scissors me-1"></i> Mở Quản lý Hóa đơn (Chia / Tách / Ghép)
+                            </a>
+                            <a asp-page="/QuanLyThanhToanVaHoaDon/QuanLyThanhToan" asp-route-MaHoaDonChon="@Model.HoaDonDaChot.MaHoaDon"
+                               class="btn btn-outline-success fw-bold rounded-3">
+                                <i class="bi bi-cash-coin me-1"></i> Đến Quầy Thanh toán
+                            </a>
+                        }
+                    </div>
                 </div>
             }
             else if (Model.ThanhToanDaChot != null)
@@ -257,7 +312,14 @@
                         <div class="mb-2"><span class="text-muted">Mã tham chiếu:</span> <strong>@Model.ThanhToanDaChot.MaGiaoDichNgoai</strong></div>
                     }
                     <div class="mb-2"><span class="text-muted">Thời gian:</span> <strong>@Model.ThanhToanDaChot.ThoiGianGiaoDich?.ToString("dd/MM/yyyy HH:mm")</strong></div>
-                    <div><span class="text-muted">Trạng thái:</span> <span class="badge bg-success">@Model.ThanhToanDaChot.TrangThaiGiaoDich</span></div>
+                    <div class="mb-3"><span class="text-muted">Trạng thái:</span> <span class="badge bg-success">@Model.ThanhToanDaChot.TrangThaiGiaoDich</span></div>
+                    @if (Model.HoaDonDaChot != null && !User.IsInRole("Khách hàng"))
+                    {
+                        <a asp-page="/QuanLyThanhToanVaHoaDon/XuatHoaDonGTGT" asp-route-maHoaDon="@Model.HoaDonDaChot.MaHoaDon"
+                           class="btn btn-outline-primary w-100 fw-bold rounded-3">
+                            <i class="bi bi-file-earmark-check-fill me-1"></i> Xuất Hóa đơn GTGT (UC_06)
+                        </a>
+                    }
                 </div>
             }
         </div>

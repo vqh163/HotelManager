@@ -1,8 +1,41 @@
 ﻿@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Chính sách bảo mật & Điều khoản sử dụng";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="container py-4 py-md-5" style="max-width: 900px;">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="p-4 text-white" style="background: linear-gradient(135deg, var(--gh-navy-900, #0d2248) 0%, var(--gh-navy-800, #15346b) 100%); border-bottom: 2px solid var(--gh-gold-bright, #f4be37);">
+            <span class="badge rounded-pill mb-2" style="background: rgba(244,190,55,0.22); color: #fde047;">Grand Horizon Hotel</span>
+            <h2 class="fw-bold mb-1 text-white"><i class="bi bi-shield-lock-fill me-2 text-warning"></i>Chính sách Bảo mật &amp; Quy định Lưu trú</h2>
+            <p class="mb-0 small" style="color: rgba(255,255,255,0.82);">Cam kết bảo vệ dữ liệu cá nhân khách hàng và minh bạch quy trình đặt phòng, thanh toán.</p>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            <h5 class="fw-bold text-primary mb-2">1. Thu thập &amp; Bảo vệ dữ liệu cá nhân (KYC)</h5>
+            <p class="text-muted mb-4">
+                Grand Horizon Hotel chỉ thu thập các thông tin cần thiết (Họ tên, Số điện thoại, Email, Số CCCD/Hộ chiếu) phục vụ công tác đăng ký tạm trú theo quy định pháp luật và quản lý đặt phòng. Ảnh giấy tờ tùy thân được lưu trữ trong vùng bảo vệ nội bộ, chỉ nhân sự Tiền sảnh và Quản lý được phân quyền mới có quyền truy cập.
+            </p>
+
+            <h5 class="fw-bold text-primary mb-2">2. Bảo mật Tài khoản &amp; Giao dịch Thanh toán</h5>
+            <p class="text-muted mb-4">
+                Mật khẩu tài khoản được mã hóa một chiều theo chuẩn SHA-256. Hệ thống không lưu trữ số thẻ tín dụng hay mã CVV của khách hàng, chỉ lưu mã tham chiếu giao dịch (Transaction ID) phục vụ đối soát kế toán và xuất hóa đơn GTGT.
+            </p>
+
+            <h5 class="fw-bold text-primary mb-2">3. Quy định Nhận phòng, Trả phòng &amp; Hủy phòng</h5>
+            <ul class="text-muted mb-4">
+                <li>Giờ nhận phòng tiêu chuẩn: <strong>14:00</strong> · Giờ trả phòng tiêu chuẩn: <strong>12:00</strong>.</li>
+                <li>Yêu cầu nhận phòng sớm hoặc trả phòng trễ được áp dụng biểu phụ thu minh bạch (30% / 50% / 100%) theo khung giờ.</li>
+                <li>Khách hàng có thể tự theo dõi lịch sử lưu trú, nâng hạng phòng hoặc hủy đặt phòng trực tuyến trong mục <em>Lịch sử đặt phòng</em>.</li>
+            </ul>
+
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="small text-muted">Cập nhật lần cuối: @DateTime.Today.ToString("dd/MM/yyyy")</span>
+                <a asp-page="/Index" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-house-door me-1"></i> Về Trang chủ
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

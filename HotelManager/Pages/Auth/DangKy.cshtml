@@ -11,6 +11,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Grand Horizon Hotel</title>
+    <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
     <script>
         (function () {
             try {
@@ -90,6 +91,17 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold small">Email</label>
                         <input type="email" class="form-control" asp-for="Input.Email" placeholder="Nhập địa chỉ email..." required />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">
+                        Số CCCD / Hộ chiếu <span class="text-muted fw-normal">(Tùy chọn)</span>
+                    </label>
+                    <input type="text" class="form-control" asp-for="Input.SoCCCD" maxlength="12"
+                           placeholder="Nhập nếu bạn từng thuê phòng tại quầy để tự động đồng bộ lịch sử & điểm thưởng..." />
+                    <div class="form-text small">
+                        <i class="bi bi-arrow-repeat text-primary me-1"></i>Nếu bạn từng lưu trú tại khách sạn trước đó, dùng đúng SĐT / Email hoặc CCCD để hệ thống tự động đồng bộ lịch sử đặt phòng.
                     </div>
                 </div>
 

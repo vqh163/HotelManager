@@ -207,10 +207,9 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                     tongKhach += dp.SoLuongKhach ?? 1;
 
                     var chiTiets = dsChiTietDP.Where(c => c.DAT_PHONGMaDatPhong == dp.MaDatPhong).ToList();
-                    var hoaDon = dsHoaDon
+                    var hoaDons = dsHoaDon
                         .Where(h => h.DAT_PHONGMaDatPhong == dp.MaDatPhong)
-                        .OrderByDescending(h => h.NgayLap)
-                        .FirstOrDefault();
+                        .ToList();
 
                     int demCuaBooking = 0;
                     decimal tienTamTinh = 0m;
@@ -241,10 +240,11 @@ namespace HotelManager.Pages.QuanLyBaoCaoThongKe
                         demCuaBooking = Math.Max(1, ((dp.NgayTra ?? DateTime.Now).Date - (dp.NgayNhan ?? DateTime.Now).Date).Days);
                     }
 
-                    decimal doanhThuBooking = hoaDon?.TongTienThanhToan
-                        ?? (hoaDon != null
-                            ? Math.Max(0m, (hoaDon.TienPhong ?? 0m) + (hoaDon.TienDichVu ?? 0m) + (hoaDon.TienNhaHang ?? 0m) - (hoaDon.TienGiamGia ?? 0m))
-                            : tienTamTinh);
+                    // Cộng dồn TẤT CẢ hóa đơn của booking (hỗ trợ hóa đơn tách / chia nhiều phần)
+                    decimal doanhThuBooking = hoaDons.Any()
+                        ? hoaDons.Sum(h => h.TongTienThanhToan
+                            ?? Math.Max(0m, (h.TienPhong ?? 0m) + (h.TienDichVu ?? 0m) + (h.TienNhaHang ?? 0m) - (h.TienGiamGia ?? 0m)))
+                        : tienTamTinh;
 
                     decimal hoaHongBooking = Math.Round(doanhThuBooking * (tyLeHoaHong / 100m), 0);
 

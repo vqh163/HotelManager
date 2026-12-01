@@ -298,7 +298,21 @@ namespace HotelManager.Pages.QuanLySoDoPhong
         public bool IsViewingPast { get; set; } = false;
         public DateTime ThoiGianDangXem { get; set; }
 
+        // DTO hiển thị danh sách phòng cần dọn xếp theo thứ tự ưu tiên cho bộ phận Buồng phòng
+        public class CleaningPriorityItem
+        {
+            public RoomGridViewModel Room { get; set; } = default!;
+            public int MucUuTien { get; set; } // 1: Khẩn cấp, 2: Cao, 3: Trung bình, 4: Thấp
+            public string NhanUuTien { get; set; } = string.Empty;
+            public string MaLocUuTien { get; set; } = string.Empty; // khan-cap | cao | trung-binh | thap
+            public string LyDoUuTien { get; set; } = string.Empty;
+            public string GhiChuThoiGian { get; set; } = string.Empty;
+        }
+
+        public bool CanXemDanhSachDonPhong => IsHousekeeping;
         public List<RoomGridViewModel> DanhSachLieuPhong { get; set; } = new List<RoomGridViewModel>();
+        public List<CleaningPriorityItem> DanhSachPhongCanDonUuTien { get; set; } = new List<CleaningPriorityItem>();
+        public int SoPhongDndTamHoan { get; set; } = 0;
         public List<AvailableRoomOptionDto> DanhSachPhongTrongDeDoi { get; set; } = new List<AvailableRoomOptionDto>();
         public List<DICH_VU> DanhSachDichVuMinibar { get; set; } = new List<DICH_VU>();
 
@@ -746,6 +760,7 @@ namespace HotelManager.Pages.QuanLySoDoPhong
 
                 DanhSachLieuPhong = DanhSachLieuPhong.OrderBy(x => x.SoPhong).ToList();
                 DanhSachPhongTrongDeDoi = DanhSachPhongTrongDeDoi.OrderBy(x => x.SoPhong).ToList();
+                XayDungDanhSachPhongCanDonUuTien();
                 return Page();
             }
             catch (Exception ex)
@@ -753,6 +768,110 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 ModelState.AddModelError(string.Empty, $"Lỗi tải sơ đồ phòng: {ex.Message}");
                 return Page();
             }
+        }
+
+        // Xếp hạng toàn bộ phòng cần dọn theo 4 mức ưu tiên nghiệp vụ khách sạn (bỏ qua phòng Bảo trì & DND)
+        private void XayDungDanhSachPhongCanDonUuTien()
+        {
+            DanhSachPhongCanDonUuTien = new List<CleaningPriorityItem>();
+            SoPhongDndTamHoan = 0;
+
+            foreach (var r in DanhSachLieuPhong)
+            {
+                string ttPhong = (r.TrangThaiPhong ?? "Trống").Trim();
+                string ttVs = (r.TrangThaiVeSinh ?? "Sạch").Trim();
+
+                if (ttPhong.Equals("Bảo trì", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                bool canDon = !ttVs.Equals("Sạch", StringComparison.OrdinalIgnoreCase) || r.DangChoBuongPhongKiemTra;
+                if (!canDon)
+                    continue;
+
+                if (ttPhong.Equals("DND", StringComparison.OrdinalIgnoreCase) && !r.DangChoBuongPhongKiemTra)
+                {
+                    SoPhongDndTamHoan++;
+                    continue;
+                }
+
+                int muc;
+                string nhan;
+                string maLoc;
+                string lyDo;
+                string ghiChuThoiGian = r.SoNgayChuaDon > 0
+                    ? $"Chưa dọn {r.SoNgayChuaDon} ngày (Lần cuối: {r.NgayDonGanNhat})"
+                    : $"Dọn gần nhất: {r.NgayDonGanNhat}";
+
+                if (r.DangChoBuongPhongKiemTra)
+                {
+                    muc = 1;
+                    nhan = "Khẩn cấp";
+                    maLoc = "khan-cap";
+                    lyDo = "Lễ tân đang chờ kiểm tra Minibar & Check-out";
+                    ghiChuThoiGian = !string.IsNullOrWhiteSpace(r.TenKhachHang)
+                        ? $"Khách: {r.TenKhachHang}"
+                        : "Ưu tiên kiểm tra ngay";
+                }
+                else if (ttPhong.Equals("Đã đặt", StringComparison.OrdinalIgnoreCase))
+                {
+                    muc = 1;
+                    nhan = "Khẩn cấp";
+                    maLoc = "khan-cap";
+                    lyDo = "Phòng đã có khách đặt — cần dọn gấp trước giờ nhận phòng";
+                    ghiChuThoiGian = r.NgayNhan.HasValue
+                        ? $"Check-in dự kiến: {r.NgayNhan.Value:HH:mm dd/MM}"
+                        : ghiChuThoiGian;
+                }
+                else if (ttPhong.Equals("Trống", StringComparison.OrdinalIgnoreCase)
+                         && !ttVs.Equals("Bẩn nhẹ", StringComparison.OrdinalIgnoreCase))
+                {
+                    muc = 2;
+                    nhan = "Cao";
+                    maLoc = "cao";
+                    lyDo = ttVs == "Đang dọn dẹp"
+                        ? "Phòng trống đang dọn dở — hoàn tất để mở bán ngay"
+                        : "Phòng trống đang bẩn — cần làm sạch để sẵn sàng đón khách";
+                }
+                else if (ttPhong.Equals("Đang ở", StringComparison.OrdinalIgnoreCase)
+                         && !ttVs.Equals("Bẩn nhẹ", StringComparison.OrdinalIgnoreCase))
+                {
+                    muc = 3;
+                    nhan = "Trung bình";
+                    maLoc = "trung-binh";
+                    lyDo = ttVs == "Đang dọn dẹp"
+                        ? "Đang dọn buồng lưu trú trong ngày"
+                        : "Phòng khách đang lưu trú cần dọn buồng định kỳ";
+                    if (r.NgayTra.HasValue)
+                        ghiChuThoiGian = $"Khách ở đến {r.NgayTra.Value:dd/MM/yyyy} · {ghiChuThoiGian}";
+                }
+                else
+                {
+                    muc = 4;
+                    nhan = "Thấp";
+                    maLoc = "thap";
+                    lyDo = "Phòng bẩn nhẹ — cần dọn nhanh / bổ sung tiện nghi";
+                }
+
+                DanhSachPhongCanDonUuTien.Add(new CleaningPriorityItem
+                {
+                    Room = r,
+                    MucUuTien = muc,
+                    NhanUuTien = nhan,
+                    MaLocUuTien = maLoc,
+                    LyDoUuTien = lyDo,
+                    GhiChuThoiGian = ghiChuThoiGian
+                });
+            }
+
+            // Sắp xếp chuẩn: Mức ưu tiên (1->4) -> Chờ kiểm tra Checkout -> Đang dọn dẹp -> Giờ Check-in sớm nhất -> Số ngày chưa dọn giảm dần -> Số phòng
+            DanhSachPhongCanDonUuTien = DanhSachPhongCanDonUuTien
+                .OrderBy(x => x.MucUuTien)
+                .ThenByDescending(x => x.Room.DangChoBuongPhongKiemTra)
+                .ThenByDescending(x => x.Room.TrangThaiVeSinh == "Đang dọn dẹp")
+                .ThenBy(x => x.Room.NgayNhan ?? DateTime.MaxValue)
+                .ThenByDescending(x => x.Room.SoNgayChuaDon)
+                .ThenBy(x => x.Room.SoPhong)
+                .ToList();
         }
 
         private void ParseKycInfo(string? ghiChuDacBiet, out string loaiGiayTo, out string anhMatTruoc, out string anhMatSau)
@@ -863,6 +982,14 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 {
                     trangThai.TrangThaiVeSinh = "Đang dọn dẹp";
                     _context.TRANG_THAI_PHONG.Update(trangThai);
+                    _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                    {
+                        MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                        TenDangNhap = User.Identity?.Name ?? "Buồng phòng",
+                        HanhDong = "Bắt đầu dọn phòng",
+                        ChiTiet = $"Chuyển Phòng {phong.SoPhong} từ '{vsHienTai}' sang 'Đang dọn dẹp'.",
+                        ThoiGian = DateTime.Now
+                    });
                     await _context.SaveChangesAsync();
 
                     TempData["SuccessMessage"] = $"Phòng {phong.SoPhong} đã chuyển sang trạng thái 'Đang dọn dẹp'. Sau khi dọn xong, hãy ấn thêm 1 lần nữa để chuyển sang 'Sạch'!";
@@ -872,6 +999,14 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                     trangThai.TrangThaiVeSinh = "Sạch";
                     trangThai.ThoiGianDonVeSinh = DateTime.Now;
                     _context.TRANG_THAI_PHONG.Update(trangThai);
+                    _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                    {
+                        MaNhatKy = BaoMatHelper.SinhMaNgauNhien("NK"),
+                        TenDangNhap = User.Identity?.Name ?? "Buồng phòng",
+                        HanhDong = "Hoàn tất dọn sạch phòng",
+                        ChiTiet = $"Đã hoàn tất vệ sinh Phòng {phong.SoPhong} -> Sạch.",
+                        ThoiGian = DateTime.Now
+                    });
                     await _context.SaveChangesAsync();
 
                     TempData["SuccessMessage"] = $"Hoàn tất dọn phòng! Phòng {phong.SoPhong} đã được chuyển sang trạng thái 'Sạch' (Nếu sau 1 ngày không có khách vào ở sẽ tự động chuyển lại thành Bẩn).";

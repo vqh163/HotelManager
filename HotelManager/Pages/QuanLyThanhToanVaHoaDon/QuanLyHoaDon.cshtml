@@ -231,8 +231,14 @@
                                     }
                                 </td>
                                 <td class="pe-4 text-end text-nowrap">
-                                    <!-- 1. Xem & In Hóa đơn điện tử GTGT -->
-                                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-2 me-1" title="Xem & In Hóa đơn GTGT"
+                                    <!-- 1. Xuất Hóa đơn GTGT điện tử (UC_06) -->
+                                    <a asp-page="./XuatHoaDonGTGT" asp-route-maHoaDon="@hd.MaHoaDon"
+                                       class="btn btn-sm btn-outline-primary rounded-3 px-2 me-1 fw-semibold" title="Xuất Hóa đơn GTGT điện tử (UC_06)">
+                                        <i class="bi bi-file-earmark-check me-1"></i>HĐ GTGT
+                                    </a>
+
+                                    <!-- 1b. Xem nhanh bản in -->
+                                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-2 me-1" title="Xem nhanh bản in"
                                             data-mahd="@hd.MaHoaDon"
                                             data-madp="@(hd.DAT_PHONGMaDatPhong ?? "-")"
                                             data-makh="@(hd.KHACH_HANGMaKH ?? "-")"
@@ -555,8 +561,8 @@
         <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
             <div class="modal-body p-4" id="vungInHoaDonGTGT">
                 <div class="text-center border-bottom pb-3 mb-3">
-                    <h5 class="fw-bold text-dark mb-0">GRAND HORIZON HOTEL</h5>
-                    <small class="text-muted">HÓA ĐƠN GIÁ TRỊ GIA TĂNG ĐIỆN TỬ (GTGT)</small>
+                    <img src="~/images/logo.png" alt="Grand Horizon Hotel" style="height: 46px; width: auto; object-fit: contain;" class="d-block mx-auto mb-2" />
+                    <small class="text-muted fw-semibold">HÓA ĐƠN GIÁ TRỊ GIA TĂNG ĐIỆN TỬ (GTGT)</small>
                     <div class="mt-2"><span class="badge bg-dark px-3 py-1" id="gtgtMaHD">HD000</span></div>
                 </div>
                 <div class="small mb-3">

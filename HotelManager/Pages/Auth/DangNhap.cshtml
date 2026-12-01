@@ -58,6 +58,14 @@
 
                 <!-- PHẦN BODY CHỨA FORM ĐĂNG NHẬP -->
                 <div class="card-body p-4 p-md-5 bg-white pt-4">
+                    <!-- Hiển thị thông báo thành công (VD: vừa đặt lại mật khẩu xong) -->
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success d-flex align-items-center shadow-sm" role="alert">
+                            <i class="bi bi-check-circle-fill fs-5 me-2"></i>
+                            <div class="small fw-bold">@TempData["SuccessMessage"]</div>
+                        </div>
+                    }
                     <!-- Hiển thị thông báo lỗi nếu đăng nhập thất bại -->
                     @if (!string.IsNullOrEmpty(Model.ThongBaoLoi))
                     {

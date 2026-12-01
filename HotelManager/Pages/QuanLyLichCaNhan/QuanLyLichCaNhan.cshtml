@@ -224,7 +224,16 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
         margin-bottom: 20px;
+    }
+
+    .nav-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
     }
 
     .view-tabs {
@@ -434,10 +443,10 @@
                             <select class="form-select form-select-sm border-0 shadow-sm fw-bold bg-white" id="departmentFilter" onchange="filterSchedules()" style="width: auto;">
                                 <option value="ALL">Tất cả</option>
                                 <option value="Lễ tân">🔴 Lễ tân</option>
-                                <option value="Buồng phòng">🟡 Buồng phòng</option>
+                                <option value="Nhân viên Buồng phòng">🟡 Nhân viên Buồng phòng</option>
                                 <option value="Nhân viên Kỹ thuật">🟢 Nhân viên Kỹ thuật</option>
                                 <option value="Thu ngân Nhà hàng">🟣 Thu ngân Nhà hàng</option>
-                                <option value="Phục vụ">🟤 Phục vụ</option>
+                                <option value="Phục vụ Nhà hàng">🟤 Phục vụ Nhà hàng</option>
                                 <option value="Đầu bếp">🔵 Đầu bếp</option>
                                 <option value="Thủ kho">⚫ Thủ kho</option>
                                 <option value="Sales">⚪ Sales</option>
@@ -470,6 +479,50 @@
                 </div>
 
                 <!-- KHỐI CHẤM CÔNG CA TRỰC HÔM NAY TRÊN WEB (UC_10) -->
+                @if (isManager && Model.PendingRequests != null && Model.PendingRequests.Any())
+                {
+                    <div class="card border-0 shadow-sm rounded-3 mb-3 border-start border-warning border-4">
+                        <div class="card-body p-3 px-4">
+                            <div class="fw-bold text-warning mb-2">
+                                <i class="bi bi-envelope-paper-fill me-2"></i>Đơn xin nghỉ phép chờ duyệt (@Model.PendingRequests.Count)
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                @foreach (var don in Model.PendingRequests)
+                                {
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 px-3 bg-light rounded-3 border">
+                                        <div class="small">
+                                            <strong>@don.TenNhanVien</strong>
+                                            <span class="badge bg-secondary-subtle text-secondary ms-1">@don.ChucVu</span>
+                                            <span class="ms-2 text-muted">(@don.TuNgay.ToString("dd/MM/yyyy") &rarr; @don.DenNgay.ToString("dd/MM/yyyy") &bull; @don.SoNgay ngày)</span>
+                                            <div class="text-muted fst-italic mt-1">Lý do: @don.LyDo</div>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <form method="post" asp-page-handler="DuyetDon" class="m-0">
+                                                <input type="hidden" name="donId" value="@don.Id" />
+                                                <input type="hidden" name="actionType" value="Approve" />
+                                                <input type="hidden" name="SelectedDate" value="@Model.SelectedDate?.ToString("yyyy-MM-dd")" />
+                                                <input type="hidden" name="ActiveTab" value="@Model.ActiveTab" />
+                                                <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
+                                                    <i class="bi bi-check-lg me-1"></i>Duyệt
+                                                </button>
+                                            </form>
+                                            <form method="post" asp-page-handler="DuyetDon" class="m-0">
+                                                <input type="hidden" name="donId" value="@don.Id" />
+                                                <input type="hidden" name="actionType" value="Reject" />
+                                                <input type="hidden" name="SelectedDate" value="@Model.SelectedDate?.ToString("yyyy-MM-dd")" />
+                                                <input type="hidden" name="ActiveTab" value="@Model.ActiveTab" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold">
+                                                    <i class="bi bi-x-lg me-1"></i>Từ chối
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+
                 <div class="card border-0 shadow-sm rounded-3 mb-4">
                     <div class="card-body p-3 px-4">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -830,11 +883,11 @@
                                     <select class="form-select" id="selectChucVu" asp-for="InputData.ChucVu" onchange="loadEmployees()" required>
                                         <option value="">-- Chọn chức vụ --</option>
                                         <option value="Lễ tân">Lễ tân</option>
-                                        <option value="Buồng phòng">Buồng phòng</option>
+                                        <option value="Nhân viên Buồng phòng">Nhân viên Buồng phòng</option>
                                         <option value="Sales">Sales</option>
                                         <option value="Nhân viên Kỹ thuật">Nhân viên Kỹ thuật</option>
                                         <option value="Thu ngân Nhà hàng">Thu ngân Nhà hàng</option>
-                                        <option value="Phục vụ">Phục vụ</option>
+                                        <option value="Phục vụ Nhà hàng">Phục vụ Nhà hàng</option>
                                         <option value="Thủ kho">Thủ kho</option>
                                         <option value="Đầu bếp">Đầu bếp</option>
                                         <option value="Kế toán">Kế toán</option>

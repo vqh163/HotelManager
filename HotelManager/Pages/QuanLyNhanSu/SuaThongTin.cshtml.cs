@@ -42,13 +42,25 @@ namespace HotelManager.Pages.QuanLyNhanSu
 
         public bool IsManager { get; set; } = false;
 
+        private bool LaQuanTriHoacGiamDoc =>
+            User.IsInRole(HangSoHeThong.VaiTroQuanTri)
+            || User.IsInRole(HangSoHeThong.VaiTroQuanTriCu)
+            || User.IsInRole(HangSoHeThong.VaiTroGiamDoc);
+
         private async Task LoadDropdownChucVuAsync()
         {
-            var chucVus = await _context.CHUC_VU.AsNoTracking()
-                .Where(cv => cv.TenChucVu != HangSoHeThong.VaiTroKhachHang)
-                .OrderBy(cv => cv.MaChucVu)
-                .ToListAsync();
+            var query = _context.CHUC_VU.AsNoTracking()
+                .Where(cv => cv.TenChucVu != HangSoHeThong.VaiTroKhachHang);
 
+            // Chống leo thang đặc quyền: Quản lý không được gán chức vụ Quản trị viên / Giám đốc
+            if (!LaQuanTriHoacGiamDoc)
+            {
+                query = query.Where(cv => cv.TenChucVu != HangSoHeThong.VaiTroQuanTri
+                                       && cv.TenChucVu != HangSoHeThong.VaiTroQuanTriCu
+                                       && cv.TenChucVu != HangSoHeThong.VaiTroGiamDoc);
+            }
+
+            var chucVus = await query.OrderBy(cv => cv.MaChucVu).ToListAsync();
             DanhSachChucVuSelectList = new SelectList(chucVus, "MaChucVu", "TenChucVu", MaChucVuSelected);
         }
 
@@ -106,6 +118,18 @@ namespace HotelManager.Pages.QuanLyNhanSu
                     ThongBaoLoi = "Mức lương cơ bản không được là số âm!";
                     await LoadDropdownChucVuAsync();
                     return Page();
+                }
+
+                // Kiểm tra chống leo thang đặc quyền ở tầng server
+                if (!LaQuanTriHoacGiamDoc && !string.IsNullOrWhiteSpace(MaChucVuSelected))
+                {
+                    var cvCheck = await _context.CHUC_VU.AsNoTracking().FirstOrDefaultAsync(c => c.MaChucVu == MaChucVuSelected);
+                    if (cvCheck != null && (cvCheck.TenChucVu == HangSoHeThong.VaiTroQuanTri || cvCheck.TenChucVu == HangSoHeThong.VaiTroQuanTriCu || cvCheck.TenChucVu == HangSoHeThong.VaiTroGiamDoc))
+                    {
+                        ThongBaoLoi = "Bạn không có quyền bổ nhiệm chức vụ Quản trị viên hoặc Giám đốc!";
+                        await LoadDropdownChucVuAsync();
+                        return Page();
+                    }
                 }
 
                 // Cập nhật đầy đủ các trường bao gồm CHUC_VUMaChucVu và LuongCoBan

@@ -232,8 +232,15 @@
                     if (data.hoSoKhach.blacklist && data.hoSoKhach.blacklist.toLowerCase() === 'có') {
                         badgesHtml += `<span class="badge bg-danger me-1"><i class="bi bi-exclamation-octagon me-1"></i>Blacklist</span>`;
                     }
-                    if (data.hoSoKhach.ghiChuDacBiet && !data.hoSoKhach.ghiChuDacBiet.startsWith('KYC|')) {
-                        badgesHtml += `<span class="badge bg-info text-dark" title="${escapeHtmlChat(data.hoSoKhach.ghiChuDacBiet)}"><i class="bi bi-info-circle me-1"></i>Có lưu ý đặc biệt</span>`;
+                    if (data.hoSoKhach.ghiChuDacBiet) {
+                        let noteText = data.hoSoKhach.ghiChuDacBiet;
+                        if (noteText.startsWith('KYC|')) {
+                            const idxNote = noteText.indexOf('|NOTE:');
+                            noteText = idxNote >= 0 ? noteText.substring(idxNote + 6).trim() : '';
+                        }
+                        if (noteText) {
+                            badgesHtml += `<span class="badge bg-info text-dark" title="${escapeHtmlChat(noteText)}"><i class="bi bi-info-circle me-1"></i>Lưu ý: ${escapeHtmlChat(noteText.length > 36 ? noteText.substring(0, 36) + '...' : noteText)}</span>`;
+                        }
                     }
                 }
 

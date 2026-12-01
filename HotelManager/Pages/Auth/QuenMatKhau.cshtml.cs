@@ -107,6 +107,17 @@ namespace HotelManager.Pages.Auth
 
                 if (user != null)
                 {
+                    // Chặn tự khôi phục mật khẩu bằng OTP demo cho tài khoản đặc quyền cao (Quản trị viên / Giám đốc)
+                    string vaiTroUser = (user.VaiTro ?? string.Empty).Trim();
+                    if (vaiTroUser == HangSoHeThong.VaiTroQuanTri
+                        || vaiTroUser == HangSoHeThong.VaiTroQuanTriCu
+                        || vaiTroUser == HangSoHeThong.VaiTroGiamDoc)
+                    {
+                        ThongBaoLoi = "Tài khoản cấp Quản trị viên / Giám đốc không hỗ trợ tự đặt lại mật khẩu công khai. Vui lòng liên hệ bộ phận Quản trị Hệ thống!";
+                        BuocHienTai = 1;
+                        return Page();
+                    }
+
                     string tenDangNhapChuan = user.TenDangNhap;
                     string generatedOtp = "123456"; // Giữ mã demo 123456 theo cấu hình đồ án
                     string expIso = DateTime.UtcNow.AddMinutes(5).ToString("O");

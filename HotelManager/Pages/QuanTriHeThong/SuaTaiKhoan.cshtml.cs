@@ -353,6 +353,25 @@ namespace HotelManager.Pages.QuanTriHeThong
                     }
                 }
 
+                // Chặn Quản trị viên tự khóa hoặc hạ quyền chính tài khoản đang đăng nhập
+                string maTkDangNhap = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+                if (taiKhoanDb.MaTaiKhoan == maTkDangNhap)
+                {
+                    if (!string.Equals(Input.TrangThai?.Trim(), "Hoạt động", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ThongBaoLoi = "Không thể tự khóa tài khoản Quản trị viên đang đăng nhập!";
+                        await LoadDropdownDataAsync(Input.MaTaiKhoan, Input.MaNhanVien);
+                        return Page();
+                    }
+                    if (!string.Equals(Input.VaiTro?.Trim(), HotelManager.Helpers.HangSoHeThong.VaiTroQuanTri, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(Input.VaiTro?.Trim(), HotelManager.Helpers.HangSoHeThong.VaiTroQuanTriCu, StringComparison.OrdinalIgnoreCase))
+                    {
+                        ThongBaoLoi = "Không thể tự hạ quyền tài khoản Quản trị viên đang đăng nhập!";
+                        await LoadDropdownDataAsync(Input.MaTaiKhoan, Input.MaNhanVien);
+                        return Page();
+                    }
+                }
+
                 // 3. Cập nhật thông tin vào thực thể TAI_KHOAN
                 string vaiTroCu = taiKhoanDb.VaiTro ?? "";
                 string trangThaiCu = taiKhoanDb.TrangThai ?? "";

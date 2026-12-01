@@ -44,6 +44,7 @@ namespace HotelManager.Data
         public DbSet<SUAT_AN_SANG> SUAT_AN_SANG { get; set; } = default!;
         public DbSet<NHAT_KY_CA_TRUC> NHAT_KY_CA_TRUC { get; set; } = default!;
         public DbSet<YEU_CAU_HO_TRO_NOI_BO> YEU_CAU_HO_TRO_NOI_BO { get; set; } = default!;
+        public DbSet<KHUYEN_MAI> KHUYEN_MAI { get; set; } = default!;
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -102,6 +103,10 @@ namespace HotelManager.Data
 
             modelBuilder.Entity<YEU_CAU_HO_TRO_NOI_BO>()
                 .HasIndex(y => new { y.BoPhanNhan, y.TrangThai, y.ThoiGianTao });
+
+            modelBuilder.Entity<KHUYEN_MAI>()
+                .HasIndex(k => k.MaCode)
+                .IsUnique();
 
             // =========================================================================
             // 2. NẠP SẴN DANH SÁCH CHỨC VỤ CHUẨN VÀO BẢNG CHUC_VU

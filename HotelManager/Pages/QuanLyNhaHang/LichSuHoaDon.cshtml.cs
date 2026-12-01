@@ -55,15 +55,18 @@ namespace HotelManagement.Pages.NhaHang.ThuNgan
                 ThuNganDataStore.Load();
                 LichSuThaoTac = ThuNganDataStore.Logs.Take(50).ToList();
 
-                // Chỉ truy vấn các hóa đơn đã hoàn tất, ghi nợ phòng hoặc đã hủy bằng LINQ
+                // Truy vấn tất cả hóa đơn đã hoàn tất (kể cả Gộp phòng), ghi nợ phòng hoặc đã hủy
                 var query = _context.HOA_DON_NHA_HANG.AsNoTracking()
-                    .Where(h => h.HinhThucThanhToan == "Đã Thanh Toán"
+                    .Where(h => (h.HinhThucThanhToan != null && h.HinhThucThanhToan.StartsWith("Đã Thanh Toán"))
                              || h.HinhThucThanhToan == "Ghi nợ phòng"
                              || h.HinhThucThanhToan == "Đã Hủy");
 
                 if (!string.IsNullOrEmpty(TrangThaiLoc) && TrangThaiLoc != "Tất cả")
                 {
-                    query = query.Where(h => h.HinhThucThanhToan == TrangThaiLoc);
+                    if (TrangThaiLoc == "Đã Thanh Toán")
+                        query = query.Where(h => h.HinhThucThanhToan != null && h.HinhThucThanhToan.StartsWith("Đã Thanh Toán"));
+                    else
+                        query = query.Where(h => h.HinhThucThanhToan == TrangThaiLoc);
                 }
 
                 if (NgayLoc.HasValue)

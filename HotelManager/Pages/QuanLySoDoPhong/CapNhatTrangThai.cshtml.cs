@@ -65,13 +65,35 @@ namespace HotelManager.Pages.QuanLySoDoPhong
 
             try
             {
-                // Tra cứu ngược qua MaPhong để tránh giả mạo MaTrangThai từ form
-                var phong = await _context.PHONG.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhong == MaPhong);
-                if (phong == null || string.IsNullOrEmpty(phong.MaTrangThai)) return NotFound();
+                // Tra cứu ngược qua MaPhong và tách bản ghi TRANG_THAI_PHONG riêng theo từng phòng để không ảnh hưởng phòng khác
+                var phong = await _context.PHONG.FirstOrDefaultAsync(p => p.MaPhong == MaPhong);
+                if (phong == null) return NotFound();
+
+                string maTTRieng = "TTP_" + (phong.SoPhong ?? phong.MaPhong).Trim();
+                if (maTTRieng.Length > 20) maTTRieng = maTTRieng.Substring(0, 20);
 
                 var trangThaiDb = await _context.TRANG_THAI_PHONG
-                    .FirstOrDefaultAsync(t => t.MaTrangThai == phong.MaTrangThai);
-                if (trangThaiDb == null) return NotFound();
+                    .FirstOrDefaultAsync(t => t.MaTrangThai == maTTRieng);
+                if (trangThaiDb == null)
+                {
+                    TRANG_THAI_PHONG? ttCu = !string.IsNullOrEmpty(phong.MaTrangThai)
+                        ? await _context.TRANG_THAI_PHONG.AsNoTracking().FirstOrDefaultAsync(t => t.MaTrangThai == phong.MaTrangThai)
+                        : null;
+                    trangThaiDb = new TRANG_THAI_PHONG
+                    {
+                        MaTrangThai = maTTRieng,
+                        TrangThaiPhong = ttCu?.TrangThaiPhong ?? "Trống",
+                        TrangThaiVeSinh = ttCu?.TrangThaiVeSinh ?? "Sạch",
+                        ThoiGianDonVeSinh = ttCu?.ThoiGianDonVeSinh ?? DateTime.Now
+                    };
+                    _context.TRANG_THAI_PHONG.Add(trangThaiDb);
+                }
+
+                if (phong.MaTrangThai != maTTRieng)
+                {
+                    phong.MaTrangThai = maTTRieng;
+                    _context.PHONG.Update(phong);
+                }
 
                 if (!string.IsNullOrWhiteSpace(TrangThaiPhongEdit.TrangThaiPhong) &&
                     TrangThaiPhongHopLe.Contains(TrangThaiPhongEdit.TrangThaiPhong.Trim()))
@@ -88,8 +110,8 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 }
 
                 await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = $"Đã cập nhật trạng thái Phòng {phong.SoPhong ?? phong.MaPhong} ({trangThaiDb.TrangThaiPhong} · {trangThaiDb.TrangThaiVeSinh}).";
 
-                // SỬA LỖI 404: Chuyển hướng đúng về trang Sơ đồ phòng
                 return RedirectToPage("/QuanLySoDoPhong/SoDoPhong");
             }
             catch (Exception ex)

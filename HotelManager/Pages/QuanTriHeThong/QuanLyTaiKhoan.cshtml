@@ -76,20 +76,10 @@
         padding: 15px;
         border-bottom: 1px solid #f1f3f5;
         font-weight: 500;
-        color: #343a40;
+        color: var(--gh-text-primary, #343a40);
     }
 
-    /* Badge Trạng thái và Vai trò */
-    .badge-role {
-        padding: 6px 12px;
-        border-radius: 20px;
-        font-weight: 500;
-        font-size: 12px;
-    }
-
-    .role-admin { background-color: #cff4fc; color: #055160; border: 1px solid #9eeaf9;}
-    .role-manager { background-color: #e0cffc; color: #3b0560; border: 1px solid #c29ef9;}
-    .role-customer { background-color: #d1e7dd; color: #0f5132; border: 1px solid #a3cfbb;}
+    /* Badge Trạng thái (Màu 13 vai trò quản lý tập trung tại theme-system.css) */
 
     .status-active {
         color: #198754;
@@ -145,7 +135,7 @@
             <div class="col-md-9">
                 <div class="input-group">
                     <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                    <input type="text" class="form-control border-start-0" placeholder="Tìm theo mã tài khoản, tên đăng nhập...">
+                    <input type="text" name="TuKhoaTimKiem" value="@Model.TuKhoaTimKiem" class="form-control border-start-0" placeholder="Tìm theo mã tài khoản, tên đăng nhập..." />
                 </div>
             </div>
             <div class="col-md-3">
@@ -173,9 +163,7 @@
                     {
                         @foreach (var tk in Model.DanhSachTaiKhoan)
                         {
-                            var roleClass = tk.VaiTro == "Quản trị viên" ? "role-admin" :
-                                            tk.VaiTro == "Quản lý" ? "role-manager" : 
-                                            tk.VaiTro == "Khách hàng" ? "role-customer" : "bg-secondary text-white";
+                            var roleClass = HotelManager.Helpers.HangSoHeThong.LayCssClassVaiTro(tk.VaiTro);
 
                             <tr>
                                 <td>

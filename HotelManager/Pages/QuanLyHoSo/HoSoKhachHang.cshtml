@@ -23,7 +23,11 @@
                 <div class="card-body p-4 p-md-5">
                     @if (!string.IsNullOrEmpty(Model.ThongBao))
                     {
-                        <div class="alert @(Model.ThongBao.Contains("❌") ? "alert-danger" : "alert-success") fw-bold shadow-sm">
+                        bool laLoi = Model.ThongBao.Contains("❌")
+                            || Model.ThongBao.Contains("Lỗi", StringComparison.OrdinalIgnoreCase)
+                            || Model.ThongBao.Contains("không", StringComparison.OrdinalIgnoreCase)
+                            || Model.ThongBao.Contains("trùng", StringComparison.OrdinalIgnoreCase);
+                        <div class="alert @(laLoi ? "alert-danger" : "alert-success") fw-bold shadow-sm">
                             @Model.ThongBao
                         </div>
                     }

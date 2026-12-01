@@ -427,10 +427,13 @@
         <div class="quick-nav-strip no-print">
             <a class="quick-nav-pill" asp-page="./DashboardBaoCao"><i class="bi bi-speedometer2"></i>Dashboard Tổng quan</a>
             <a class="quick-nav-pill" asp-page="./BaoCaoDoanhThu"><i class="bi bi-receipt-cutoff"></i>Doanh thu chi tiết</a>
-            <a class="quick-nav-pill" asp-page="./DuBaoCongSuat"><i class="bi bi-graph-up-arrow"></i>Dự báo công suất &amp; Giá động</a>
+            <a class="quick-nav-pill active" asp-page="./DuBaoCongSuat"><i class="bi bi-graph-up-arrow"></i>Dự báo công suất &amp; Giá động</a>
             <a class="quick-nav-pill" asp-page="./BaoCaoSalesB2B"><i class="bi bi-building-check"></i>Sản lượng B2B &amp; Hoa hồng</a>
             <a class="quick-nav-pill" asp-page="./BaoCaoKho"><i class="bi bi-box-seam"></i>Báo cáo Kho vật tư</a>
-            <a class="quick-nav-pill active" asp-page="./KiemToanDem"><i class="bi bi-moon-stars-fill"></i>Kiểm toán đêm &amp; Kế toán</a>
+            @if (!User.IsInRole("Sales"))
+            {
+                <a class="quick-nav-pill" asp-page="./KiemToanDem"><i class="bi bi-moon-stars-fill"></i>Kiểm toán đêm &amp; Kế toán</a>
+            }
         </div>
         <div class="d-flex align-items-center gap-1 no-print">
             <a class="icon-action-btn"
@@ -572,25 +575,32 @@
                                         <td class="text-end fw-semibold">@lp.CongSuatTrungBinh.ToString("0.#")%</td>
                                         <td class="text-end text-muted">@lp.GiaHienTai.ToString("N0")</td>
                                         <td colspan="2" class="no-print">
-                                            <form method="post" asp-page-handler="ApDungGia" class="d-flex align-items-center justify-content-end gap-1">
-                                                <input type="hidden" name="loaiPhong" value="@lp.LoaiPhong" />
-                                                <input type="hidden" name="TuNgay" value="@Model.TuNgay?.ToString("yyyy-MM-dd")" />
-                                                <input type="hidden" name="SoNgayDuBao" value="@Model.SoNgayDuBao" />
-                                                <input type="hidden" name="LoaiPhongLoc" value="@Model.LoaiPhongLoc" />
-                                                <input type="number"
-                                                       name="giaMoi"
-                                                       value="@lp.GiaDeXuat.ToString("0")"
-                                                       step="10000"
-                                                       min="0"
-                                                       class="form-control form-control-sm text-end fw-semibold text-primary"
-                                                       style="width: 105px; font-size: 0.78rem;" />
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-primary py-0 px-2"
-                                                        onclick="return confirm('Cập nhật giá phòng loại @lp.LoaiPhong xuống cơ sở dữ liệu?');"
-                                                        title="Áp dụng giá mới cho tất cả phòng thuộc loại này">
-                                                    Lưu
-                                                </button>
-                                            </form>
+                                            @if (User.IsInRole("Quản lý") || User.IsInRole("Giám đốc"))
+                                            {
+                                                <form method="post" asp-page-handler="ApDungGia" class="d-flex align-items-center justify-content-end gap-1">
+                                                    <input type="hidden" name="loaiPhong" value="@lp.LoaiPhong" />
+                                                    <input type="hidden" name="TuNgay" value="@Model.TuNgay?.ToString("yyyy-MM-dd")" />
+                                                    <input type="hidden" name="SoNgayDuBao" value="@Model.SoNgayDuBao" />
+                                                    <input type="hidden" name="LoaiPhongLoc" value="@Model.LoaiPhongLoc" />
+                                                    <input type="number"
+                                                           name="giaMoi"
+                                                           value="@lp.GiaDeXuat.ToString("0")"
+                                                           step="10000"
+                                                           min="0"
+                                                           class="form-control form-control-sm text-end fw-semibold text-primary"
+                                                           style="width: 105px; font-size: 0.78rem;" />
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                            onclick="return confirm('Cập nhật giá phòng loại @lp.LoaiPhong xuống cơ sở dữ liệu?');"
+                                                            title="Áp dụng giá mới cho tất cả phòng thuộc loại này">
+                                                        Lưu
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary border small">Chỉ Quản lý sửa</span>
+                                            }
                                         </td>
                                     </tr>
                                 }

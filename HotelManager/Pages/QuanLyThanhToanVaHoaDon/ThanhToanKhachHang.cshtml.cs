@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using HotelManager.Data;
+using HotelManager.Helpers;
 using HotelManager.Models;
 using System;
 using System.Collections.Generic;
@@ -64,10 +65,11 @@ namespace HotelManager.Pages.QuanLyThanhToan
                     // Chỉ hiển thị hóa đơn của chính khách hàng đang đăng nhập
                     queryHD = queryHD.Where(h => h.KHACH_HANGMaKH == maKH);
 
-                    // Tính tổng tiền cọc đang giữ trong bảng DAT_PHONG
+                    // Chỉ tính tổng tiền cọc đang giữ của các đơn còn hiệu lực (không tính đơn đã hủy / đã check-out)
                     var datPhongs = await _context.DAT_PHONG
                         .AsNoTracking()
-                        .Where(d => d.KHACH_HANGMaKH == maKH)
+                        .Where(d => d.KHACH_HANGMaKH == maKH
+                                 && !HangSoHeThong.TrangThaiDaKetThuc.Contains(d.TrangThaiDatPhong ?? ""))
                         .ToListAsync();
 
                     TongTienCocHienCo = datPhongs.Sum(d => Convert.ToDecimal(d.TienCoc ?? 0m));
@@ -150,7 +152,7 @@ namespace HotelManager.Pages.QuanLyThanhToan
                 // 2. Lưu log giao dịch vào bảng THANH_TOAN (chỉ lưu mã giao dịch cổng ngoài theo PCI-DSS)
                 _context.THANH_TOAN.Add(new THANH_TOAN
                 {
-                    MaThanhToan = "TT" + DateTime.Now.ToString("yyMMddHHmmssff"),
+                    MaThanhToan = BaoMatHelper.SinhMaNgauNhien("TT"),
                     HOA_DONMaHoaDon = hdDb.MaHoaDon,
                     SoTien = soTien,
                     PhuongThucThanhToan = InputPay.PhuongThucThanhToan,
@@ -158,6 +160,19 @@ namespace HotelManager.Pages.QuanLyThanhToan
                     ThoiGianGiaoDich = DateTime.Now,
                     TrangThaiGiaoDich = "Thành công"
                 });
+
+                // 3. Tích điểm thưởng thành viên (1 điểm / 100.000đ) khi khách thanh toán trực tuyến
+                int diemCong = (int)Math.Floor(soTien / 100000m);
+                if (diemCong > 0 && !string.IsNullOrWhiteSpace(hdDb.KHACH_HANGMaKH))
+                {
+                    var khDb = await _context.KHACH_HANG.FirstOrDefaultAsync(k => k.MaKH == hdDb.KHACH_HANGMaKH);
+                    if (khDb != null)
+                    {
+                        int tongDiemMoi = (khDb.DiemThuong ?? 0) + diemCong;
+                        khDb.DiemThuong = tongDiemMoi;
+                        khDb.HangThanhVien = HangSoHeThong.XacDinhHangThanhVien(tongDiemMoi);
+                    }
+                }
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();

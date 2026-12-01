@@ -1,8 +1,6 @@
 {
-  "HD261102173805BC80": "Ho\u00E0n t\u1EA5t",
-  "26110113": "Ho\u00E0n t\u1EA5t",
-  "26112801": "Ho\u00E0n t\u1EA5t",
-  "HD261128210455D617DC": "Ho\u00E0n t\u1EA5t",
-  "HD261129091858C6CD17": "Ho\u00E0n t\u1EA5t",
-  "HD261129112237295F8A": "Ho\u00E0n t\u1EA5t"
+    "HDNH_ACT02":  "Mới",
+    "HDNH_ACT03":  "Hoàn tất",
+    "HDNH_ACT01":  "Đang nấu",
+    "HDNH_ACT04":  "Đang nấu"
 }

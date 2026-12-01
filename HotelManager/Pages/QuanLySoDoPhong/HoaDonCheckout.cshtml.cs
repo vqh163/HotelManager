@@ -108,12 +108,22 @@ namespace HotelManager.Pages.QuanLySoDoPhong
             KhachHang = await _context.KHACH_HANG.AsNoTracking()
                 .FirstOrDefaultAsync(k => k.MaKH == dp.KHACH_HANGMaKH) ?? new KHACH_HANG();
 
-            var chiTietPhong = await _context.CHI_TIET_DAT_PHONG.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.DAT_PHONGMaDatPhong == dp.MaDatPhong);
+            var dsChiTietPhong = await _context.CHI_TIET_DAT_PHONG.AsNoTracking()
+                .Where(c => c.DAT_PHONGMaDatPhong == dp.MaDatPhong)
+                .ToListAsync();
 
-            Phong = chiTietPhong != null
-                ? (await _context.PHONG.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhong == chiTietPhong.PHONGMaPhong) ?? new PHONG())
-                : new PHONG();
+            var maPhongList = dsChiTietPhong
+                .Where(c => !string.IsNullOrEmpty(c.PHONGMaPhong))
+                .Select(c => c.PHONGMaPhong!)
+                .Distinct()
+                .ToList();
+
+            var dsPhongBooking = maPhongList.Any()
+                ? await _context.PHONG.AsNoTracking().Where(p => maPhongList.Contains(p.MaPhong)).ToListAsync()
+                : new List<PHONG>();
+
+            var chiTietPhong = dsChiTietPhong.FirstOrDefault();
+            Phong = dsPhongBooking.FirstOrDefault() ?? new PHONG();
 
             HoaDonDaChot = await _context.HOA_DON.AsNoTracking()
                 .OrderByDescending(h => h.NgayLap)
@@ -126,7 +136,7 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                     .FirstOrDefaultAsync(t => t.HOA_DONMaHoaDon == HoaDonDaChot.MaHoaDon);
             }
 
-            // 1. Tính tiền phòng theo số đêm thực tế hoặc số đêm đã gia hạn (chọn mức lớn hơn, tối thiểu 1 đêm)
+            // 1. Tính tiền phòng cho TẤT CẢ các phòng trong đơn (hỗ trợ cả phòng lẻ và đơn Đoàn B2B nhiều phòng)
             DateTime mocNhan = dp.NgayNhan ?? DateTime.Now;
             DateTime mocTra = (HoaDonDaChot?.NgayLap) ?? (dp.TrangThaiDatPhong == HangSoHeThong.DatPhongDaCheckOut && dp.NgayTra.HasValue ? dp.NgayTra.Value : DateTime.Now);
             int soDemThucTe = Math.Max(1, (mocTra.Date - mocNhan.Date).Days);
@@ -135,23 +145,48 @@ namespace HotelManager.Pages.QuanLySoDoPhong
 
             decimal donGiaPhong = chiTietPhong?.DonGia ?? (Phong.GiaTheoNgay ?? 0m);
             DonGiaPhongHienTai = donGiaPhong;
-            TienPhong = donGiaPhong * SoDemO;
+            TienPhong = 0m;
 
-            DanhSachChiTiet.Add(new DongChiTietHoaDon
+            if (dsChiTietPhong.Any())
             {
-                HangMuc = "Tiền phòng",
-                MoTa = $"Phòng {Phong.SoPhong} ({Phong.LoaiPhong}) - Từ {mocNhan:dd/MM/yyyy} đến {(dp.NgayTra ?? mocTra):dd/MM/yyyy}",
-                SoLuong = SoDemO,
-                DonGia = donGiaPhong,
-                ThanhTien = TienPhong
-            });
+                var phongMap = dsPhongBooking.ToDictionary(p => p.MaPhong);
+                foreach (var ctP in dsChiTietPhong)
+                {
+                    var pObj = (!string.IsNullOrEmpty(ctP.PHONGMaPhong) && phongMap.TryGetValue(ctP.PHONGMaPhong, out var pFound)) ? pFound : Phong;
+                    int soDemPhong = Math.Max(soDemThucTe, Math.Max(1, ctP.SoNgayO));
+                    decimal giaP = ctP.DonGia ?? (pObj.GiaTheoNgay ?? 0m);
+                    decimal thanhTienP = giaP * soDemPhong;
+                    TienPhong += thanhTienP;
+
+                    DanhSachChiTiet.Add(new DongChiTietHoaDon
+                    {
+                        HangMuc = "Tiền phòng",
+                        MoTa = $"Phòng {pObj.SoPhong} ({pObj.LoaiPhong}) - Từ {mocNhan:dd/MM/yyyy} đến {(dp.NgayTra ?? mocTra):dd/MM/yyyy}",
+                        SoLuong = soDemPhong,
+                        DonGia = giaP,
+                        ThanhTien = thanhTienP
+                    });
+                }
+            }
+            else
+            {
+                TienPhong = donGiaPhong * SoDemO;
+                DanhSachChiTiet.Add(new DongChiTietHoaDon
+                {
+                    HangMuc = "Tiền phòng",
+                    MoTa = $"Phòng {Phong.SoPhong} ({Phong.LoaiPhong}) - Từ {mocNhan:dd/MM/yyyy} đến {(dp.NgayTra ?? mocTra):dd/MM/yyyy}",
+                    SoLuong = SoDemO,
+                    DonGia = donGiaPhong,
+                    ThanhTien = TienPhong
+                });
+            }
 
             // 2. Tổng hợp các dịch vụ Minibar, Phụ thu Check-in sớm/Check-out trễ & Đền bù sự cố phát sinh trong kỳ lưu trú
             var dsDichVuPhong = await _context.CHI_TIET_DICH_VU.AsNoTracking()
                 .Where(c => c.DAT_PHONGMaDatPhong == dp.MaDatPhong
                          || (string.IsNullOrEmpty(c.DAT_PHONGMaDatPhong)
                              && string.IsNullOrEmpty(c.HOA_DON_NHA_HANGMaHoaDonNhaHang)
-                             && c.PHONGMaPhong == Phong.MaPhong
+                             && c.PHONGMaPhong != null && maPhongList.Contains(c.PHONGMaPhong)
                              && c.ThoiGianSuDung >= mocNhan.AddMinutes(-5)
                              && c.ThoiGianSuDung <= mocTra.AddMinutes(5)))
                 .ToListAsync();
@@ -193,9 +228,11 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 PhanTramPhuThuCheckOutTreChon = PhanTramGoiYCheckOutTre;
             }
 
-            // 3. Tổng hợp các hóa đơn Nhà hàng ghi nợ về phòng (đã bao gồm phí phục vụ + VAT)
+            // 3. Tổng hợp các hóa đơn Nhà hàng ghi nợ về phòng (loại trừ hóa đơn Đã Hủy)
             var dsNhaHangGhiNo = await _context.HOA_DON_NHA_HANG.AsNoTracking()
-                .Where(h => h.DAT_PHONGMaDatPhong == dp.MaDatPhong)
+                .Where(h => h.DAT_PHONGMaDatPhong == dp.MaDatPhong
+                         && h.HinhThucThanhToan != "Đã Hủy"
+                         && h.TrangThaiThanhToan != "Đã Hủy")
                 .ToListAsync();
 
             TienNhaHang = 0m;
@@ -424,39 +461,8 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                     hdNH.HinhThucThanhToan = "Đã Thanh Toán (Gộp phòng)";
                 }
 
-                // 4. Hoàn tất đơn đặt phòng và đóng tất cả phiếu lưu trú của phòng
-                datPhongDb.TrangThaiDatPhong = HangSoHeThong.DatPhongDaCheckOut;
-                datPhongDb.NgayTra = now;
-                _context.DAT_PHONG.Update(datPhongDb);
-
-                if (!string.IsNullOrWhiteSpace(Phong.MaPhong))
-                {
-                    var phieuLuuTrus = await _context.PHIEU_LUU_TRU
-                        .Where(p => p.PHONGMaPhong == Phong.MaPhong && p.TrangThaiLuuTru == "DANG_LUU_TRU")
-                        .ToListAsync();
-                    foreach (var plt in phieuLuuTrus)
-                    {
-                        plt.ThoiGianCheckOut = now;
-                        plt.TrangThaiLuuTru = "DA_CHECK_OUT";
-                    }
-
-                    // Giải phóng trạng thái vật lý phòng về Trống - Bẩn chờ Buồng phòng dọn
-                    var phongDb = await _context.PHONG.FirstOrDefaultAsync(p => p.MaPhong == Phong.MaPhong);
-                    if (phongDb != null && !string.IsNullOrWhiteSpace(phongDb.MaTrangThai))
-                    {
-                        var ttDb = await _context.TRANG_THAI_PHONG.FirstOrDefaultAsync(t => t.MaTrangThai == phongDb.MaTrangThai);
-                        if (ttDb != null)
-                        {
-                            ttDb.TrangThaiPhong = "Trống";
-                            if (!string.Equals(ttDb.TrangThaiVeSinh?.Trim(), "Đang dọn dẹp", StringComparison.OrdinalIgnoreCase) &&
-                                !string.Equals(ttDb.TrangThaiVeSinh?.Trim(), "Sạch", StringComparison.OrdinalIgnoreCase))
-                            {
-                                ttDb.TrangThaiVeSinh = "Bẩn";
-                                ttDb.ThoiGianDonVeSinh = now.AddDays(-1);
-                            }
-                        }
-                    }
-                }
+                // 4. Hoàn tất đơn đặt phòng, đóng phiếu lưu trú & giải phóng phòng về Trống - Bẩn
+                await HoanTatTraPhongVaGiaiPhongPhongAsync(datPhongDb, now);
 
                 // 5. Cộng điểm thưởng tích lũy (1 điểm / 100.000đ) và tự động xét nâng hạng thành viên
                 int diemCong = (int)Math.Floor(TongTienThanhToan / 100000m);
@@ -491,6 +497,127 @@ namespace HotelManager.Pages.QuanLySoDoPhong
                 _logger.LogError(ex, "Lỗi tất toán hóa đơn Check-out cho đơn {MaDP}", MaDatPhong);
                 ThongBaoLoi = "Đã xảy ra lỗi hệ thống khi chốt hóa đơn Check-out.";
                 return RedirectToPage(new { maDatPhong = MaDatPhong });
+            }
+        }
+
+        // Lập hóa đơn Check-out ở trạng thái "Chưa thanh toán" để Lễ tân / Kế toán Tách, Chia (2–10 phần) hoặc Ghép nhiều hóa đơn
+        public async Task<IActionResult> OnPostLapHoaDonChoThuAsync()
+        {
+            if (!LaLeTanHoacQuanLy) return Forbid();
+            if (string.IsNullOrWhiteSpace(MaDatPhong)) return RedirectToPage("/QuanLySoDoPhong/SoDoPhong");
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var err = await TaiDuLieuHoaDonAsync(MaDatPhong);
+                if (err != null) return err;
+
+                if (HoaDonDaChot != null)
+                {
+                    ThongBaoLoi = "Đơn đặt phòng này đã được lập hóa đơn trước đó!";
+                    return RedirectToPage(new { maDatPhong = MaDatPhong });
+                }
+
+                var datPhongDb = await _context.DAT_PHONG.FirstOrDefaultAsync(d => d.MaDatPhong == MaDatPhong);
+                if (datPhongDb == null || datPhongDb.TrangThaiDatPhong != HangSoHeThong.DatPhongDangO)
+                {
+                    ThongBaoLoi = "Đơn đặt phòng không còn ở trạng thái Đang ở để lập hóa đơn Check-out!";
+                    return RedirectToPage(new { maDatPhong = MaDatPhong });
+                }
+
+                DateTime now = DateTime.Now;
+                string maHoaDon = BaoMatHelper.SinhMaNgauNhien("HDP");
+
+                // 1. Tạo hóa đơn tổng hợp ở trạng thái "Chưa thanh toán" để phục vụ Chia / Tách / Ghép tại Quầy Hóa đơn
+                var hoaDonChoThu = new HOA_DON
+                {
+                    MaHoaDon = maHoaDon,
+                    KHACH_HANGMaKH = datPhongDb.KHACH_HANGMaKH,
+                    NHAN_VIENMaNV = User.FindFirst("MaNV")?.Value,
+                    DAT_PHONGMaDatPhong = datPhongDb.MaDatPhong,
+                    NgayLap = now,
+                    TienPhong = TienPhong,
+                    TienDichVu = TienDichVu,
+                    TienNhaHang = TienNhaHang,
+                    TienThueVAT = TienThueVAT,
+                    TienCocDaTru = TienCocDaTru,
+                    TienGiamGia = TienGiamGia,
+                    TongTienThanhToan = TongTienThanhToan,
+                    TrangThaiThanhToan = "Chưa thanh toán"
+                };
+                _context.HOA_DON.Add(hoaDonChoThu);
+
+                // 2. Chuyển trạng thái đơn đặt phòng sang Đã check-out & giải phóng phòng về Trống - Bẩn
+                await HoanTatTraPhongVaGiaiPhongPhongAsync(datPhongDb, now);
+
+                // 3. Ghi nhật ký hệ thống
+                _context.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
+                {
+                    MaNhatKy = BaoMatHelper.SinhMaNgauNhien("LG"),
+                    TenDangNhap = User.Identity?.Name ?? "Lễ tân",
+                    HanhDong = "Lập hóa đơn Check-out chờ thu",
+                    ChiTiet = $"Lập hóa đơn chờ thanh toán {maHoaDon} cho Phòng {Phong.SoPhong} (Đơn {datPhongDb.MaDatPhong}, tổng {TongTienThanhToan:N0}đ) để Tách/Chia/Ghép.",
+                    ThoiGian = now
+                });
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["ThongBao"] = $"Đã hoàn tất Check-out Phòng {Phong.SoPhong} và lập hóa đơn chờ thu [{maHoaDon}] ({TongTienThanhToan:N0}đ). Bạn có thể bấm Chia đều / Tách / Ghép ngay bên dưới rồi thanh toán từng phần!";
+                return RedirectToPage("/QuanLyThanhToanVaHoaDon/QuanLyHoaDon", new { TuKhoa = maHoaDon });
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Lỗi lập hóa đơn chờ thu cho đơn {MaDP}", MaDatPhong);
+                ThongBaoLoi = "Đã xảy ra lỗi hệ thống khi lập hóa đơn chờ thu.";
+                return RedirectToPage(new { maDatPhong = MaDatPhong });
+            }
+        }
+
+        private async Task HoanTatTraPhongVaGiaiPhongPhongAsync(DAT_PHONG datPhongDb, DateTime now)
+        {
+            datPhongDb.TrangThaiDatPhong = HangSoHeThong.DatPhongDaCheckOut;
+            datPhongDb.NgayTra = now;
+            _context.DAT_PHONG.Update(datPhongDb);
+
+            // Giải phóng TẤT CẢ các phòng thuộc đơn đặt phòng (hỗ trợ cả phòng lẻ và đơn Khách đoàn B2B)
+            var maPhongs = await _context.CHI_TIET_DAT_PHONG.AsNoTracking()
+                .Where(c => c.DAT_PHONGMaDatPhong == datPhongDb.MaDatPhong && !string.IsNullOrEmpty(c.PHONGMaPhong))
+                .Select(c => c.PHONGMaPhong!)
+                .Distinct()
+                .ToListAsync();
+
+            if (!maPhongs.Any() && !string.IsNullOrWhiteSpace(Phong.MaPhong))
+                maPhongs.Add(Phong.MaPhong);
+
+            if (maPhongs.Any())
+            {
+                var phieuLuuTrus = await _context.PHIEU_LUU_TRU
+                    .Where(p => p.PHONGMaPhong != null && maPhongs.Contains(p.PHONGMaPhong) && p.TrangThaiLuuTru == "DANG_LUU_TRU")
+                    .ToListAsync();
+                foreach (var plt in phieuLuuTrus)
+                {
+                    plt.ThoiGianCheckOut = now;
+                    plt.TrangThaiLuuTru = "DA_CHECK_OUT";
+                }
+
+                // Giải phóng trạng thái vật lý mọi phòng về Trống - Bẩn chờ Buồng phòng dọn (kể cả phòng đang Sạch trước khi trả)
+                var dsPhongDb = await _context.PHONG.Where(p => maPhongs.Contains(p.MaPhong)).ToListAsync();
+                foreach (var phongDb in dsPhongDb)
+                {
+                    if (string.IsNullOrWhiteSpace(phongDb.MaTrangThai)) continue;
+                    var ttDb = await _context.TRANG_THAI_PHONG.FirstOrDefaultAsync(t => t.MaTrangThai == phongDb.MaTrangThai);
+                    if (ttDb != null)
+                    {
+                        ttDb.TrangThaiPhong = "Trống";
+                        if (!string.Equals(ttDb.TrangThaiVeSinh?.Trim(), "Đang dọn dẹp", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ttDb.TrangThaiVeSinh = "Bẩn";
+                            ttDb.ThoiGianDonVeSinh = now.AddDays(-1);
+                        }
+                    }
+                }
             }
         }
     }

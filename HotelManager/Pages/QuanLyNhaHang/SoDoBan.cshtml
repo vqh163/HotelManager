@@ -236,10 +236,10 @@
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 py-2" style="min-width: 190px;">
                                         <!-- 1. Đặt bàn -->
-                                        @if (ban.TrangThai == "Đang có khách")
+                                        @if (ban.TrangThai == "Đang có khách" || ban.TrangThai == "Đang dọn dẹp")
                                         {
                                             <li>
-                                                <span class="dropdown-item py-2 text-muted opacity-50" style="cursor: not-allowed;" title="Bàn đang có khách, không thể đặt trước">
+                                                <span class="dropdown-item py-2 text-muted opacity-50" style="cursor: not-allowed;" title="Bàn đang phục vụ hoặc đang dọn dẹp, không thể đặt trước">
                                                     <i class="bi bi-calendar-plus me-2"></i> Đặt bàn
                                                 </span>
                                             </li>

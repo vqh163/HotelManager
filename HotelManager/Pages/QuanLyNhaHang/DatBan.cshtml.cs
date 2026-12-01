@@ -1,5 +1,6 @@
 using HotelManager.Data;
 using HotelManager.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -78,6 +79,7 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
         }
     }
 
+    [Authorize(Roles = "Phục vụ Nhà hàng,Quản lý,Giám đốc")]
     public class DatBanModel : PageModel
     {
         private readonly ApplicationDbContext _context;
@@ -117,9 +119,9 @@ namespace HotelManagement.Pages.NhaHang.PhucVu
                 var ban = await _context.BAN_NHA_HANG.FirstOrDefaultAsync(b => b.MaBan == id);
                 if (ban == null) return RedirectToPage("./SoDoBan");
 
-                if (ban.TrangThai == "Đang có khách")
+                if (ban.TrangThai == "Đang có khách" || ban.TrangThai == "Đang dọn dẹp")
                 {
-                    TempData["ErrorMessage"] = $"Bàn {ban.TenBan ?? ban.MaBan} đang có khách phục vụ, không thể thao tác Đặt bàn!";
+                    TempData["ErrorMessage"] = $"Bàn {ban.TenBan ?? ban.MaBan} hiện đang '{ban.TrangThai}', không thể thao tác Đặt bàn!";
                     return RedirectToPage("./SoDoBan");
                 }
 
